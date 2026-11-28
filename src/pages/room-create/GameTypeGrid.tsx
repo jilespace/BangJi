@@ -21,7 +21,9 @@ export const GAME_TYPES: GameTypeItem[] = [
   {key: 'zjh', label: '炸金花', rule: '比牌池 · 收注', tile: 'zjh'},
   {key: 'billiards8', label: '中式八球', rule: '2v2 · 让尾折算', tile: 'billiards8'},
   {key: 'cardbook', label: '打牌记账', rule: '茶饭基金 · 分账', tile: 'cardbook'},
-  {key: 'chase', label: '追分', rule: '趋势记分', tile: 'chase', soon: true}
+  // 「敬请期待」并进副标而不是单独占一行：否则它那张卡比同排高一行，
+  // 2×2 网格里四张卡高度就不一致了（设计稿是四张等高的 170×64）
+  {key: 'chase', label: '追分', rule: '趋势记分 · 敬请期待', tile: 'chase', soon: true}
 ]
 
 export interface GameTypeGridProps {
@@ -43,9 +45,11 @@ export function GameTypeGrid({value, onChange}: GameTypeGridProps) {
             )}
             hover="press"
             onClick={() => onChange(item)}>
-            <p className={cx('text-[15px] font-bold leading-[1.2]', item.soon ? 'text-t5' : 'text-t1')}>{item.label}</p>
-            <p className={cx('text-[10px] leading-[1.4]', item.soon ? 'text-t6' : 'text-t4')}>{item.rule}</p>
-            {item.soon ? <p className="text-[10px] leading-[1.4] text-t5">敬请期待</p> : null}
+            <p className={cx('text-[15px] font-bold leading-[1.2] ellipsis', item.soon ? 'text-t5' : 'text-t1')}>
+              {item.label}
+            </p>
+            {/* 副标固定一行：卡片高度由「两行文字 + 内边距」决定，四张卡才能一样高 */}
+            <p className={cx('text-[10px] leading-[1.4] ellipsis', item.soon ? 'text-t6' : 'text-t4')}>{item.rule}</p>
             <div className="absolute top-[12px] right-[14px]">
               <GameTile name={item.tile} dim={item.soon} />
             </div>

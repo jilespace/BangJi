@@ -242,8 +242,16 @@ export default function ScoreboardBoard() {
   const [landscape, setLandscape] = useState(false)
 
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const longPressActive = useRef(false)
+  // 长按连加的计时器：同一时刻只允许一路（见 startRepeat）
+  const repeatRef = useRef<{team: number; delay: ReturnType<typeof setTimeout> | null; tick: ReturnType<typeof setInterval> | null} | null>(null)
+  const swallowTapTeam = useRef<number | null>(null)
+
+  // 连续点击 / 长按连加时，只读 React state 会读到同一份旧快照，
+  // 后写的覆盖先写的 —— 真机表现就是两个手指交替点、数字来回横跳。
+  // 因此把「最新会话」同步放进 ref，记分永远基于上一次刚写进去的那一份。
+  const sessionRef = useRef<ScoreboardSession | null>(null)
+  const vibrateOnRef = useRef(true)
+  const lastVibrateAt = useRef(0)
 
   // 初始化：restored=1 表示从首页「继续计分」进来，读本地会话；否则也从本地恢复（会话只存本地）
   useEffect(() => {
@@ -251,6 +259,7 @@ export default function ScoreboardBoard() {
     const restoredFlag = params.restored === '1'
     const savedSession = loadSession()
     if (savedSession) {
+      sessionRef.current = savedSession
       setSession(savedSession)
       // 明确告诉用户这是上次的比分，避免误以为开了新局
       if (restoredFlag) Taro.showToast({title: '已恢复上次比分', icon: 'none'})
@@ -272,27 +281,43 @@ export default function ScoreboardBoard() {
     }
   }, [])
 
-  // 会话既进 React state 也进本地 storage，离开页面再回来能原样恢复
+  // 会话既进 React state 也进本地 storage，离开页面再回来能原样恢复；
+  // 同时同步进 ref，保证连续事件不会基于旧快照计算。
   const persist = useCallback((next: ScoreboardSession) => {
+    sessionRef.current = next
     setSession(next)
     saveSession(next)
   }, [])
 
+  useEffect(() => {
+    vibrateOnRef.current = vibrateOn
+  }, [vibrateOn])
+
+  /** 震动节流：快速连点/连加时不要每一下都触发，否则手机马达会一直响 */
+  const buzz = useCallback((force = false) => {
+    if (!vibrateOnRef.current) return
+    const now = Date.now()
+    if (!force && now - lastVibrateAt.current < 60) return
+    lastVibrateAt.current = now
+    vibrate(true)
+  }, [])
+
   // ============ 记分操作（业务逻辑保持原样） ============
   const addScore = useCallback(
-    (teamIndex: number) => {
-      if (!session || session.matchOver) return
-      const teams = session.teams.map((team) => ({...team}))
-      const config = session.config
-      const gameIndex = session.gameHistory.length
+    (teamIndex: number, silent = false) => {
+      const current = sessionRef.current
+      if (!current || current.matchOver) return
+
+      const teams = current.teams.map((team) => ({...team}))
+      const config = current.config
+      const gameIndex = current.gameHistory.length
       const step = config.step
 
       teams[teamIndex].score += step
-      vibrate(vibrateOn)
 
-      const newGameHistory = [...session.gameHistory]
-      let matchOver: boolean = session.matchOver
-      let undoStack: UndoEntry[] = [...session.undoStack]
+      const newGameHistory = [...current.gameHistory]
+      let matchOver: boolean = current.matchOver
+      let undoStack: UndoEntry[] = [...current.undoStack]
 
       const undoEntry: UndoEntry = {
         type: 'add',
@@ -325,35 +350,39 @@ export default function ScoreboardBoard() {
       undoStack.push(undoEntry)
       if (undoStack.length > UNDO_LIMIT) undoStack = undoStack.slice(-UNDO_LIMIT)
 
-      persist({...session, teams, gameHistory: newGameHistory, undoStack, matchOver})
+      persist({...current, teams, gameHistory: newGameHistory, undoStack, matchOver})
+      // 长按连加（silent）不震动：连续震会变成"马达一直响"
+      if (!silent) buzz()
     },
-    [session, vibrateOn, persist]
+    [persist, buzz]
   )
 
   const subScore = useCallback(
     (teamIndex: number) => {
-      if (!session || session.matchOver) return
-      const teams = session.teams.map((team) => ({...team}))
+      const current = sessionRef.current
+      if (!current || current.matchOver) return
+      const teams = current.teams.map((team) => ({...team}))
       if (teams[teamIndex].score <= 0) return
-      teams[teamIndex].score -= session.config.step
-      vibrate(vibrateOn)
-      const undoStack = [...session.undoStack]
+      teams[teamIndex].score -= current.config.step
+      const undoStack = [...current.undoStack]
       undoStack.push({
         type: 'sub',
         teamIndex,
-        prevScore: teams[teamIndex].score + session.config.step,
+        prevScore: teams[teamIndex].score + current.config.step,
         prevGames: teams[teamIndex].games
       })
-      persist({...session, teams, undoStack})
+      persist({...current, teams, undoStack})
+      buzz()
     },
-    [session, vibrateOn, persist]
+    [persist, buzz]
   )
 
   const undo = useCallback(() => {
-    if (!session || session.undoStack.length === 0) return
-    const teams = session.teams.map((team) => ({...team}))
-    const gameHistory = [...session.gameHistory]
-    const undoStack = [...session.undoStack]
+    const current = sessionRef.current
+    if (!current || current.undoStack.length === 0) return
+    const teams = current.teams.map((team) => ({...team}))
+    const gameHistory = [...current.gameHistory]
+    const undoStack = [...current.undoStack]
     const entry = undoStack.pop()!
 
     if (entry.type === 'game') {
@@ -367,8 +396,8 @@ export default function ScoreboardBoard() {
       teams[entry.teamIndex].games = entry.prevGames
     }
 
-    persist({...session, teams, gameHistory, undoStack, matchOver: false})
-  }, [session, persist])
+    persist({...current, teams, gameHistory, undoStack, matchOver: false})
+  }, [persist])
 
   // 重置：二次确认 + 3s 撤回条（撤回条只做提示，不改原有语义）
   const handleReset = useCallback(() => {
@@ -432,33 +461,58 @@ export default function ScoreboardBoard() {
     setSaved(false)
   }, [session, persist])
 
-  // 长按连加：点击交给 onClick（鼠标/触摸都可靠），touch 事件只驱动连加
-  const startLongPress = useCallback(
+  // 长按连加：点击交给 onClick（鼠标/触摸都可靠），touch 事件只驱动连加。
+  // ⚠️ 计时器必须「同一时刻只有一路」：
+  //    两个手指同时按红蓝队会各自 touchstart，如果共用一个 ref 互相覆盖，
+  //    旧的那条 setTimeout/setInterval 就再也没人清 —— 连加停不下来，
+  //    数字一直跳、手机马达一直响。这里每次 start 先掐掉上一路。
+  const stopRepeat = useCallback(() => {
+    const state = repeatRef.current
+    if (state) {
+      if (state.delay) clearTimeout(state.delay)
+      if (state.tick) clearInterval(state.tick)
+    }
+    repeatRef.current = null
+  }, [])
+
+  const startRepeat = useCallback(
     (teamIndex: number) => {
-      if (!session || session.matchOver) return
-      longPressTimer.current = setTimeout(() => {
-        longPressActive.current = true
-        longPressTimer.current = setInterval(() => {
-          addScore(teamIndex)
+      stopRepeat()
+      const state: {team: number; delay: ReturnType<typeof setTimeout> | null; tick: ReturnType<typeof setInterval> | null} = {
+        team: teamIndex,
+        delay: null,
+        tick: null
+      }
+      repeatRef.current = state
+      state.delay = setTimeout(() => {
+        // 期间被 stopRepeat 清掉过，就不再启动
+        if (repeatRef.current !== state) return
+        addScore(teamIndex, true)
+        state.tick = setInterval(() => {
+          // 比赛在连加过程中结束了：自己停掉，别留一条空转的计时器
+          if (sessionRef.current?.matchOver) {
+            stopRepeat()
+            return
+          }
+          addScore(teamIndex, true)
         }, LONG_PRESS_INTERVAL)
       }, LONG_PRESS_DELAY)
     },
-    [session, addScore]
+    [addScore, stopRepeat]
   )
 
-  const stopLongPress = useCallback(() => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current)
-      longPressTimer.current = null
-    }
-    longPressActive.current = false
-  }, [])
+  const endRepeat = useCallback(() => {
+    const state = repeatRef.current
+    if (!state) return
+    // 真的连加过：随后补发的那次 tap 要吞掉，否则会多算一分
+    if (state.tick) swallowTapTeam.current = state.team
+    stopRepeat()
+  }, [stopRepeat])
 
-  // 单击加分：长按结束后那一次 click 要吞掉，否则会多算一分
   const handleTap = useCallback(
     (teamIndex: number) => {
-      if (longPressActive.current) {
-        longPressActive.current = false
+      if (swallowTapTeam.current === teamIndex) {
+        swallowTapTeam.current = null
         return
       }
       addScore(teamIndex)
@@ -466,7 +520,8 @@ export default function ScoreboardBoard() {
     [addScore]
   )
 
-  useEffect(() => stopLongPress(), [stopLongPress])
+  // 离开页面必须停掉连加计时器，否则会在已卸载页面上继续写 storage
+  useEffect(() => stopRepeat, [stopRepeat])
 
   // 退出计分板：会话已落 storage，回来可继续
   const handleExit = useCallback(() => {
@@ -598,8 +653,8 @@ export default function ScoreboardBoard() {
           compact={landscape}
           onTap={() => handleTap(0)}
           onMinus={() => subScore(0)}
-          onPressStart={() => startLongPress(0)}
-          onPressEnd={stopLongPress}
+          onPressStart={() => startRepeat(0)}
+          onPressEnd={endRepeat}
         />
 
         {/* 中场条 44：第 N 局 / 发球提示 / 长按连加 */}
@@ -624,8 +679,8 @@ export default function ScoreboardBoard() {
           compact={landscape}
           onTap={() => handleTap(1)}
           onMinus={() => subScore(1)}
-          onPressStart={() => startLongPress(1)}
-          onPressEnd={stopLongPress}
+          onPressStart={() => startRepeat(1)}
+          onPressEnd={endRepeat}
         />
       </Screen>
 

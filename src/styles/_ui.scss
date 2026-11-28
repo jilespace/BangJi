@@ -472,10 +472,17 @@
 /* =========================================================================
  * 7. 开关 / 分段 / 步进器
  * ====================================================================== */
+// 开关用 flex 居中，而**不是**给滑块写 position:absolute + top/left：
+// 绝对定位的 top/left 在 rpx 换算后会变成 5.76923rpx 这类小数，
+// 部分小程序内核四舍五入不一致，滑块会偏上（真机表现为"圆圈不在轨道中间"）。
+// flex 由布局引擎算居中，没有这个问题。
 .toggle {
-  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
   width: 48px;
   height: 28px;
+  padding: 3px;
   flex-shrink: 0;
   border-radius: $r-full;
   background: $bg-raised-2;
@@ -487,18 +494,18 @@
 }
 
 .toggle__knob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
   width: 22px;
   height: 22px;
+  flex-shrink: 0;
   border-radius: $r-full;
   background: $text-2;
   transition: transform $dur-press $ease-out, background-color $dur-press linear;
 }
 
+// 两参数 translate：Taro 的 pxtransform 会把 translateX(20px) 改写成单参数的
+// translate(38.46rpx)，个别内核不认这种简写 → 轨道变绿但圆圈不动，看着像"没居中"。
 .toggle--on .toggle__knob {
-  transform: translateX(20px);
+  transform: translate3d(20px, 0, 0);
   background: $brand-ink;
 }
 
