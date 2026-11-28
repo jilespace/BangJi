@@ -98,8 +98,8 @@ const LEGACY_INITIAL: Record<AvatarSize, string> = {
  * 图片用 aspectFill 铺满，失败或无图时降级为占位，避免 imageOnError 被全局捕获上报。
  */
 export function Avatar({src, name, size = 'md', radius = 12, brand = false, className}: AvatarProps) {
-  const [failed, setFailed] = useState(false)
-  const showImage = !!src && !failed
+  const [failedSrc, setFailedSrc] = useState<string>()
+  const showImage = !!src && src !== failedSrc
   const numeric = typeof size === 'number'
   const boxSize = numeric ? (size as AvatarPx) : null
   const initial = (name || '').trim().slice(0, 1).toUpperCase()
@@ -114,7 +114,7 @@ export function Avatar({src, name, size = 'md', radius = 12, brand = false, clas
         className
       )}>
       {showImage ? (
-        <Image src={src} mode="aspectFill" className="w-full h-full" onError={() => setFailed(true)} />
+        <Image src={src} mode="aspectFill" className="w-full h-full" onError={() => setFailedSrc(src)} />
       ) : initial ? (
         // 昵称首字占位：比通用人形图标更容易认出「这是谁」；青柠档用于自己/未设置
         <p

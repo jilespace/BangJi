@@ -1,5 +1,6 @@
 import {useState, useCallback} from 'react'
 import {useAuth} from '@/contexts/AuthContext'
+import {needsProfileOnboarding} from '@/utils/profileOnboarding'
 
 // 会话级跳过标记：用户点击"暂不设置"后，本应用生命周期内不再重复弹出
 let sessionSkipped = false
@@ -8,20 +9,16 @@ let sessionSkipped = false
 export function useProfileOnboard() {
   const {profile} = useAuth()
   const [showOnboard, setShowOnboard] = useState(false)
-
-  const isIncomplete = useCallback(() => {
-    return !!profile && !profile.configured
-  }, [profile])
+  const needsOnboarding = needsProfileOnboarding(profile)
 
   const triggerCheck = useCallback(() => {
-    if (sessionSkipped) return
-    if (isIncomplete()) setShowOnboard(true)
-  }, [isIncomplete])
+    if (!sessionSkipped && needsOnboarding) setShowOnboard(true)
+  }, [needsOnboarding])
 
   const handleSkip = useCallback(() => {
     sessionSkipped = true
     setShowOnboard(false)
   }, [])
 
-  return {showOnboard, setShowOnboard, triggerCheck, handleSkip}
+  return {showOnboard: showOnboard && needsOnboarding, setShowOnboard, triggerCheck, handleSkip}
 }

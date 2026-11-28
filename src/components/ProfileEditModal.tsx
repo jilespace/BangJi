@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 
 import {useAuth} from '@/contexts/AuthContext'
 import {uploadAvatar} from '@/utils/avatar'
+import {needsProfileOnboarding} from '@/utils/profileOnboarding'
 import {errorMessage} from '@/client/bangji'
 
 import {AppButton} from '@/components/ui/AppButton'
@@ -72,6 +73,11 @@ export function ProfileEditModal({visible, onClose, onSaved, variant = 'edit', o
       return
     }
     if (saving || !user) return
+    // 若头像已上传但昵称保存失败，预览仍可用于重试提交。
+    if (variant === 'onboard' && needsProfileOnboarding({nickname: name, avatar})) {
+      Taro.showToast({title: '请选择头像或修改昵称', icon: 'none'})
+      return
+    }
     setSaving(true)
     try {
       if (avatarFile) {
@@ -88,7 +94,7 @@ export function ProfileEditModal({visible, onClose, onSaved, variant = 'edit', o
     } finally {
       setSaving(false)
     }
-  }, [nickname, avatarFile, saving, user, updateProfile, onSaved, onClose])
+  }, [nickname, avatar, avatarFile, saving, user, updateProfile, onSaved, onClose, variant])
 
   const avatarBox = <Avatar src={avatar} name={nickname} size={64} radius={20} brand={!avatar} />
 

@@ -1,7 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {useDidHide, useDidShow} from '@tarojs/taro'
 import {errorMessage} from '@/client/bangji'
-import {getRoomView} from '@/db/roomData'
+import {getRoomView, profileMapOf} from '@/db/roomData'
+import {reuseRoomAvatarUrl} from '@/utils/roomAvatar'
 
 type View = Awaited<ReturnType<typeof getRoomView>>
 
@@ -19,7 +20,16 @@ export function useRoomView(roomId: string) {
     try {
       const next = roomId ? await getRoomView(roomId) : null
       if (sequence !== counter.current) return
-      setView(next)
+      setView((previous) => {
+        if (!previous || !next || previous.room.room_id !== next.room.room_id) return next
+
+        const previousProfiles = profileMapOf(previous.profiles)
+        const profiles = next.profiles.map((profile) => {
+          const avatar = reuseRoomAvatarUrl(previousProfiles[profile.id]?.avatar, profile.avatar)
+          return avatar === profile.avatar ? profile : {...profile, avatar}
+        })
+        return {...next, profiles}
+      })
       setLoadError('')
     } catch (error) {
       if (sequence === counter.current) setLoadError(errorMessage(error))
