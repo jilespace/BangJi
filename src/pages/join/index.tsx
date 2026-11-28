@@ -10,7 +10,7 @@ import {useCallback, useEffect, useRef, useState} from 'react'
 import Taro, {useDidShow, useLoad} from '@tarojs/taro'
 
 import {useAuth} from '@/contexts/AuthContext'
-import {joinRoom, switchRoom} from '@/db/api'
+import {getActiveRoom, joinRoom, switchRoom} from '@/db/api'
 import {parseRoomCode} from '@/utils/roomCode'
 import {cx} from '@/utils/cx'
 import {formatRoomCode} from '@/utils/format'
@@ -74,12 +74,13 @@ function saveRecentRooms(list: RecentRoom[]): void {
 }
 
 export default function JoinPage() {
-  const {loading: authLoading} = useAuth()
+  const {user, loading: authLoading} = useAuth()
+  const userId = user?.id
   const [urlCode] = useState(() => parseCode())
   const [status, setStatus] = useState<Status>(urlCode ? 'loading' : 'input')
   const [code, setCode] = useState(urlCode.replace(/\D/g, '').slice(0, 6))
   const [errorMsg, setErrorMsg] = useState('')
-  const [ownerRoomId, setOwnerRoomId] = useState('')
+  const [roomConflict, setRoomConflict] = useState<{roomId: string; isOwner: boolean} | null>(null)
   const [recent, setRecent] = useState<RecentRoom[]>(() => readRecentRooms())
   const codeRef = useRef(code)
   const processedRef = useRef('')
@@ -96,21 +97,43 @@ export default function JoinPage() {
     Taro.redirectTo({url: `/pages/room/index?id=${roomId}`})
   }, [])
 
+  const showRoomConflict = useCallback((roomId: string, isOwner: boolean) => {
+    setRoomConflict({roomId, isOwner})
+    setStatus('error')
+  }, [])
+
   const attemptJoin = useCallback(async (roomCode: string) => {
     try {
       let result = await joinRoom(roomCode)
       if (result.code === 'ALREADY_IN_ROOM' && result.existingRoomId) {
         const current = result.existingRoomId
-        const choice = await Taro.showModal({
-          title: '已在其他房间', content: '成功加入新房间时才会退出当前房间。',
-          confirmText: '切换房间', cancelText: '返回原房间'
-        })
-        if (!choice.confirm) {
+        const activeRoom = (await getActiveRoom().catch(() => null))?.room
+        if (activeRoom && String(activeRoom.id) === current && String(activeRoom.ownerId) === userId) {
+          showRoomConflict(current, true)
+          return
+        }
+
+        let confirmed: boolean
+        try {
+          const choice = await Taro.showModal({
+            title: '已在其他房间', content: '成功加入新房间时才会退出当前房间。',
+            confirmText: '切换房间', cancelText: '回原房间'
+          })
+          confirmed = choice.confirm
+        } catch {
+          showRoomConflict(current, false)
+          return
+        }
+        if (!confirmed) {
           enterRoom(current)
           return
         }
+
         result = await switchRoom(roomCode, current)
-        if (result.code === 'OWNER_MUST_TRANSFER') setOwnerRoomId(current)
+        if (result.code === 'OWNER_MUST_TRANSFER') {
+          showRoomConflict(current, true)
+          return
+        }
       }
       if (result.ok) {
         enterRoom(String(result.data.id), result.data.roomCode)
@@ -129,7 +152,7 @@ export default function JoinPage() {
       setStatus('error')
       setErrorMsg('加入失败，请重试')
     }
-  }, [enterRoom])
+  }, [enterRoom, showRoomConflict, userId])
 
   const submit = useCallback(async (input: string) => {
     const next = parseRoomCode(input)
@@ -140,7 +163,7 @@ export default function JoinPage() {
     }
     submittingRef.current = true
     codeRef.current = next
-    setOwnerRoomId('')
+    setRoomConflict(null)
     setStatus('loading')
     try {
       await attemptJoin(next)
@@ -221,12 +244,18 @@ export default function JoinPage() {
   }
 
   if (status === 'error') {
+    const title = roomConflict
+      ? (roomConflict.isOwner ? '你是原房间的房主' : '已在其他房间')
+      : errorMsg || '加入失败'
+    const description = roomConflict
+      ? (roomConflict.isOwner ? '请先转让房主或解散原房间，再加入新房间。' : '你仍在原房间，可返回查看后再加入。')
+      : '请确认房间码是否正确，或请房主检查目标房间人数'
     return (
       <Screen
         footer={
           <div className="footbar">
-            <AppButton variant="primary" onClick={ownerRoomId ? () => enterRoom(ownerRoomId) : handleRetry}>
-              {ownerRoomId ? '返回原房间' : '重试'}
+            <AppButton variant="primary" onClick={roomConflict ? () => enterRoom(roomConflict.roomId) : handleRetry}>
+              {roomConflict ? '返回原房间' : '重试'}
             </AppButton>
             <AppButton variant="ghost" onClick={handleBackHome}>
               返回首页
@@ -241,8 +270,8 @@ export default function JoinPage() {
         <EmptyState
           variant="centered"
           icon="warning-triangle"
-          title={errorMsg || '加入失败'}
-          desc={ownerRoomId ? '处理后可以再次切换房间' : '请确认房间码是否正确，或请房主检查目标房间人数'}
+          title={title}
+          desc={description}
         />
       </Screen>
     )

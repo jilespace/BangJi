@@ -3,7 +3,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import Taro, {useDidShow, useShareAppMessage, useShareTimeline} from '@tarojs/taro'
 
 import {Disclaimer} from '@/components/Disclaimer'
-import {InviteModal} from '@/components/InviteModal'
+import {InviteButton, InviteModal} from '@/components/InviteModal'
 import {MemberPicker, type MemberWithProfile} from '@/components/MemberPicker'
 import {MoreMenu} from '@/components/MoreMenu'
 import {PaySheet, type PayResult} from '@/components/PaySheet'
@@ -32,7 +32,7 @@ import type {RoomMember, TeaLog, Transfer} from '@/db/types'
 import {errorMessage} from '@/client/bangji'
 import {getLedgerLogs, getPersonalTransfers, profileMapOf} from '@/db/roomData'
 import {useRoomView} from '@/hooks/useRoomView'
-import {useProfileOnboard} from '@/hooks/useProfileOnboard'
+import {useRoomEntrySheets} from '@/hooks/useRoomEntrySheets'
 import {cx} from '@/utils/cx'
 import {formatRoomCode, formatThousands, formatTime} from '@/utils/format'
 
@@ -56,20 +56,20 @@ interface FloatAnim {
 
 export default function CardbookPage() {
   const {user} = useAuth()
-  const {showOnboard, setShowOnboard, triggerCheck, handleSkip} = useProfileOnboard()
   const roomId = useMemo(() => Taro.getCurrentInstance().router?.params?.id || '', [])
   const autoInvite = useMemo(() => Taro.getCurrentInstance().router?.params?.invite === '1', [])
   const myOpenid = user?.id || ''
 
   const {view, loading, loadError, refresh: loadAll} = useRoomView(roomId)
   const room = view?.room ?? null
+  const {showOnboard, closeOnboard, skipOnboard, showInvite, openInvite: requestInvite, closeInvite} =
+    useRoomEntrySheets(!loading && room?.status === 'active', autoInvite)
   const members = useMemo(() => view?.members ?? [], [view])
   const transfers = useMemo(() => view?.transfers ?? [], [view])
   const profileMap = useMemo(() => profileMapOf(view?.profiles ?? []), [view])
   const [teaLogs, setTeaLogs] = useState<TeaLog[]>([])
   const [personalTransfers, setPersonalTransfers] = useState<Transfer[]>([])
 
-  const [showInvite, setShowInvite] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const [showPay, setShowPay] = useState(false)
   /** S17 预填收款人：点成员卡进来 = 被点的成员 */
@@ -132,10 +132,6 @@ export default function CardbookPage() {
     }
   }, [room?.status])
 
-  useEffect(() => {
-    if (autoInvite) setShowInvite(true)
-  }, [autoInvite])
-
   useDidShow(() => Taro.showShareMenu({withShareTicket: false}))
 
   useEffect(() => {
@@ -159,10 +155,6 @@ export default function CardbookPage() {
     })
     return () => {current = false}
   }, [roomId, showTeaSheet, view?.revision])
-
-  useEffect(() => {
-    if (!loading) triggerCheck()
-  }, [loading, triggerCheck])
 
   useShareAppMessage(() => ({
     title: `我在${room?.name || '帮记'}等你，一起来记账`,
@@ -306,8 +298,8 @@ export default function CardbookPage() {
       Taro.showToast({title: '房间已满 20 人', icon: 'none'})
       return
     }
-    setShowInvite(true)
-  }, [activeCount])
+    requestInvite()
+  }, [activeCount, requestInvite])
 
   // 更多菜单操作（S19 cardbook 变体）
   const handleMoreAction = useCallback(
@@ -459,11 +451,7 @@ export default function CardbookPage() {
           title={room.name}
           meta={<span className="text-t3">{`NO. ${formatRoomCode(room.room_code)} · ${view?.transferCount ?? 0} 笔在账`}</span>}
           onBack={() => Taro.navigateBack()}
-          right={
-            <Pressable className="icon-btn" hover="press" onClick={openInvite}>
-              <Icon name="share" size={18} className="text-t2" />
-            </Pressable>
-          }
+          right={<InviteButton onClick={openInvite} />}
         />
 
         {/* 茶饭基金卡：全稿仅有的两处发光之一，发光由 Card variant="fund" 自带，不再叠阴影 */}
@@ -563,7 +551,7 @@ export default function CardbookPage() {
       {/* S18 邀请 */}
       <InviteModal
         visible={showInvite}
-        onClose={() => setShowInvite(false)}
+        onClose={closeInvite}
         room={room}
         memberCount={activeCount}
         roundNo={room.round_no}
@@ -622,12 +610,12 @@ export default function CardbookPage() {
         onSave={handleSaveTeaRule}
       />
 
-      {/* 进房自动引导完善资料（旧组件，未随 v2 重做） */}
+      {/* 进房自动引导完善资料 */}
       <ProfileEditModal
         variant="onboard"
         visible={showOnboard}
-        onClose={() => setShowOnboard(false)}
-        onSkip={handleSkip}
+        onClose={closeOnboard}
+        onSkip={skipOnboard}
         onSaved={loadAll}
       />
 

@@ -19,7 +19,7 @@ import {
 import type {Bet, RoomMember} from '@/db/types'
 import {profileMapOf, type SettlementDetail} from '@/db/roomData'
 import {useRoomView} from '@/hooks/useRoomView'
-import {useProfileOnboard} from '@/hooks/useProfileOnboard'
+import {useRoomEntrySheets} from '@/hooks/useRoomEntrySheets'
 import {cx} from '@/utils/cx'
 import {formatRoomCode, formatThousands} from '@/utils/format'
 
@@ -27,7 +27,7 @@ import {ChipRail, MiniChipStack, pickMiniDenoms, type ChipCompositionItem} from 
 import {CustomBetModal} from '@/components/CustomBetModal'
 import {Disclaimer} from '@/components/Disclaimer'
 import {FinalSettlement, type RankedMember, type RoundSettlement, type TeaStats} from '@/components/FinalSettlement'
-import {InviteModal} from '@/components/InviteModal'
+import {InviteButton, InviteModal} from '@/components/InviteModal'
 import {Screen} from '@/components/layout/Screen'
 import {MemberPicker, type MemberWithProfile} from '@/components/MemberPicker'
 import {MoreMenu} from '@/components/MoreMenu'
@@ -74,17 +74,17 @@ function compositionText(items: ChipCompositionItem[], limit = 3): string {
 
 export default function RoomPage() {
   const {user} = useAuth()
-  const {showOnboard, setShowOnboard, triggerCheck, handleSkip} = useProfileOnboard()
   const roomId = useMemo(() => Taro.getCurrentInstance().router?.params?.id || '', [])
   const autoInvite = useMemo(() => Taro.getCurrentInstance().router?.params?.invite === '1', [])
 
   const {view, loading, loadError, refresh: loadAll} = useRoomView(roomId)
   const room = view?.room ?? null
+  const {showOnboard, closeOnboard, skipOnboard, showInvite, openInvite, closeInvite} =
+    useRoomEntrySheets(!loading && room?.status === 'active' && room.game_type === 'zjh', autoInvite)
   const members = useMemo(() => view?.members ?? [], [view])
   const bets = useMemo(() => view?.bets ?? [], [view])
   const profileMap = useMemo(() => profileMapOf(view?.profiles ?? []), [view])
 
-  const [showInvite, setShowInvite] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const [showCustom, setShowCustom] = useState(false)
   const [quote, setQuote] = useState<{roundNo: number; winnerId?: string; detail?: SettlementDetail} | null>(null)
@@ -243,15 +243,7 @@ export default function RoomPage() {
     }
   }, [room, roomId, autoInvite])
 
-  useEffect(() => {
-    if (autoInvite) setShowInvite(true)
-  }, [autoInvite])
-
   useDidShow(() => Taro.showShareMenu({withShareTicket: false}))
-
-  useEffect(() => {
-    if (!loading) triggerCheck()
-  }, [loading, triggerCheck])
 
   useEffect(() => {
     return () => {
@@ -563,14 +555,7 @@ export default function RoomPage() {
         title={room.name}
         meta={`NO. ${formatRoomCode(room.room_code)} · 第 ${pad2(room.round_no)} 局`}
         onBack={handleBack}
-        right={
-          <Pressable
-            className="flex items-center gap-[5px] h-[32px] px-[12px] rounded-[16px] bg-raised"
-            onClick={() => setShowInvite(true)}>
-            <Icon name="share" size={14} className="text-t2" />
-            <p className="text-[11px] text-t1 leading-none">邀请</p>
-          </Pressable>
-        }
+        right={<InviteButton onClick={openInvite} />}
       />
 
       <div className="flex flex-col gap-[16px] pb-[12px]">
@@ -670,7 +655,7 @@ export default function RoomPage() {
       {/* 弹层：全部走统一 Sheet / FullPanel 骨架，页面主体照常渲染在下面 */}
       <InviteModal
         visible={showInvite}
-        onClose={() => setShowInvite(false)}
+        onClose={closeInvite}
         room={room}
         memberCount={members.length}
         roundNo={room.round_no}
@@ -691,8 +676,8 @@ export default function RoomPage() {
       <ProfileEditModal
         variant="onboard"
         visible={showOnboard}
-        onClose={() => setShowOnboard(false)}
-        onSkip={handleSkip}
+        onClose={closeOnboard}
+        onSkip={skipOnboard}
         onSaved={loadAll}
       />
       <MoreMenu

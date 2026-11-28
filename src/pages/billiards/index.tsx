@@ -6,7 +6,7 @@ import {BilliardsConfigModal} from '@/components/BilliardsConfigModal'
 import {Disclaimer} from '@/components/Disclaimer'
 import {EndGameModal} from '@/components/EndGameModal'
 import {FinalSettlement, type RankedMember, type TeaStats} from '@/components/FinalSettlement'
-import {InviteModal} from '@/components/InviteModal'
+import {InviteButton, InviteModal} from '@/components/InviteModal'
 import {MatchSetupModal} from '@/components/MatchSetupModal'
 import {MoreMenu} from '@/components/MoreMenu'
 import {ProfileEditModal} from '@/components/ProfileEditModal'
@@ -35,7 +35,7 @@ import type {Game, Match} from '@/db/types'
 import {errorMessage} from '@/client/bangji'
 import {getRoomReplay, profileMapOf} from '@/db/roomData'
 import {useRoomView} from '@/hooks/useRoomView'
-import {useProfileOnboard} from '@/hooks/useProfileOnboard'
+import {useRoomEntrySheets} from '@/hooks/useRoomEntrySheets'
 import {cx} from '@/utils/cx'
 import {formatRoomCode} from '@/utils/format'
 
@@ -45,19 +45,19 @@ import {SIDE_TEXT, formatCardValue, formatRatio, type Side} from './hud'
 
 export default function BilliardsPage() {
   const {user} = useAuth()
-  const {showOnboard, setShowOnboard, triggerCheck, handleSkip} = useProfileOnboard()
   const roomId = useMemo(() => Taro.getCurrentInstance().router?.params?.id || '', [])
   const autoInvite = useMemo(() => Taro.getCurrentInstance().router?.params?.invite === '1', [])
 
   const {view, loading, loadError, refresh: loadAll} = useRoomView(roomId)
   const room = view?.room ?? null
+  const {showOnboard, closeOnboard, skipOnboard, showInvite, openInvite, closeInvite} =
+    useRoomEntrySheets(!loading && room?.status === 'active', autoInvite)
   const members = useMemo(() => (view?.members ?? []).filter((member) => room?.status === 'archived' || !member.left_at), [view, room?.status])
   const profileMap = useMemo(() => profileMapOf(view?.profiles ?? []), [view])
   const match = view?.match ?? null
   const games = useMemo(() => view?.games ?? [], [view])
   const [archiveGames, setArchiveGames] = useState<Game[] | null>(null)
 
-  const [showInvite, setShowInvite] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const [showMatchSetup, setShowMatchSetup] = useState(false)
   const [endGame, setEndGame] = useState<{matchNo: number; gameNo: number} | null>(null)
@@ -76,10 +76,6 @@ export default function BilliardsPage() {
   const nameOf = useCallback((openid: string) => profileOf(openid).nickname, [profileOf])
 
   useEffect(() => {
-    if (autoInvite) setShowInvite(true)
-  }, [autoInvite])
-
-  useEffect(() => {
     if (room?.status !== 'archived') return
     let current = true
     setShowFinal(true)
@@ -92,10 +88,6 @@ export default function BilliardsPage() {
   }, [roomId, room?.status])
 
   useDidShow(() => Taro.showShareMenu({withShareTicket: false}))
-
-  useEffect(() => {
-    if (!loading) triggerCheck()
-  }, [loading, triggerCheck])
 
   useEffect(() => {
     return () => {
@@ -454,14 +446,7 @@ export default function BilliardsPage() {
         title={room.name}
         meta={headMeta}
         onBack={() => Taro.navigateBack()}
-        right={isArchived ? undefined : (
-          // 视觉 32，外层 6px 内边距把可点区域撑到 44（02-components §1.4）
-          <Pressable className="p-[6px] -mr-[6px]" hover="none" onClick={() => setShowInvite(true)}>
-            <div className="icon-btn icon-btn--raised">
-              <Icon name="share" size={16} className="text-t2" />
-            </div>
-          </Pressable>
-        )}
+        right={isArchived ? undefined : <InviteButton onClick={openInvite} />}
       />
 
       {currentMatch ? (
@@ -512,13 +497,13 @@ export default function BilliardsPage() {
       ) : null}
 
       {/* Modals */}
-      <InviteModal visible={!isArchived && showInvite} room={room} memberCount={members.length} roundNo={nextGame} onClose={() => setShowInvite(false)} />
+      <InviteModal visible={showInvite} room={room} memberCount={members.length} roundNo={nextGame} onClose={closeInvite} />
       <MoreMenu visible={!isArchived && showMore} isOwner={isOwner} variant="billiards" onClose={() => setShowMore(false)} onAction={handleMoreAction} />
       <ProfileEditModal
         variant="onboard"
         visible={showOnboard}
-        onClose={() => setShowOnboard(false)}
-        onSkip={handleSkip}
+        onClose={closeOnboard}
+        onSkip={skipOnboard}
         onSaved={loadAll}
       />
       <MatchSetupModal

@@ -4,12 +4,24 @@ import Taro from '@tarojs/taro'
 import {Image} from '@tarojs/components'
 
 import {InlineLoading} from '@/components/ui/Loading'
+import {Icon} from '@/components/ui/Icon'
 import {Pressable} from '@/components/ui/Pressable'
 import {Sheet} from '@/components/ui/Sheet'
 import {getRoomInvite, type Invite} from '@/db/api'
 import {useAuth} from '@/contexts/AuthContext'
 import type {Room} from '@/db/types'
 import {formatRoomCode} from '@/utils/format'
+
+export function InviteButton({onClick}: {onClick: () => void}) {
+  return (
+    <Pressable
+      className="flex items-center gap-[5px] h-[32px] px-[12px] rounded-[16px] bg-raised"
+      onClick={onClick}>
+      <Icon name="share" size={14} className="text-t2" />
+      <p className="text-[11px] text-t1 leading-none">邀请</p>
+    </Pressable>
+  )
+}
 
 interface InviteModalProps {
   visible: boolean
