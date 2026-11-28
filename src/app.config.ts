@@ -22,6 +22,7 @@ const pages = [
  */
 export default defineAppConfig({
   pages,
+  lazyCodeLoading: 'requiredComponents',
   window: {
     backgroundTextStyle: 'dark',
     backgroundColor: '#07080B',
