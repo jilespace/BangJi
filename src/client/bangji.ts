@@ -152,6 +152,16 @@ export function request<T>(path: string, method: Method = 'GET', data?: object, 
   return withSession((accessToken) => send(path, method, accessToken, data, key))
 }
 
+export async function connectBangjiRoomSocket(roomId: string): Promise<Taro.SocketTask | null> {
+  if (Taro.getEnv() !== Taro.ENV_TYPE.WEAPP || typeof Taro.connectSocket !== 'function') return null
+  const {token} = storedSession()
+  if (!token) throw new Error('房间连接需要登录')
+
+  const url = assetUrl('/api/bangji/ws/rooms?roomId=' + encodeURIComponent(roomId))
+    .replace(/^http(s?):/, 'ws$1:')
+  return Taro.connectSocket({url, header: {Authorization: 'Bearer ' + token}})
+}
+
 export async function requestForScoreboardAccount<T>(accountId: string, path: string, method: Method = 'GET', data?: object): Promise<T> {
   if (scoreboardAccountId() !== accountId) throw accountChanged()
   return withSession(async (accessToken) => {

@@ -64,6 +64,8 @@ npx taro build --type weapp     # 构建小程序（产物 dist/）
 
 小程序通过 `Taro.login` 连接 `bliss-web-api` 的 `/api/bangji/**`。在对应构建模式的 `.env.<mode>` 中设置 `TARO_APP_BANGJI_API_BASE_URL`，默认使用 `https://java.api.nnmi.cn`。小程序后台需要登记服务的 request / uploadFile 域名，以及头像图片对应的 COS 域名。通用计分板对局在本地进行，保存战绩时使用微信会话。
 
+联机房间通过同一后端域名的 WSS 接收版本通知，再用 HTTPS 读取快照。微信小程序后台需登记该域名为 socket 合法域名，网关需把 `/api/bangji/ws/rooms` 的 WebSocket Upgrade 转发给 Java 后端。连接异常或后端尚未提供订阅时，小程序会继续轮询。
+
 ---
 
 ## 设计规范
