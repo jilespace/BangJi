@@ -2,6 +2,7 @@
 import {useCallback, useState} from 'react'
 import Taro from '@tarojs/taro'
 
+import {useScoreboardAccount} from '@/contexts/AuthContext'
 import {cx} from '@/utils/cx'
 import {
   TEMPLATES,
@@ -149,10 +150,15 @@ function RuleEditor({config, onChange}: RuleEditorProps) {
 }
 
 export default function ScoreboardSelect() {
+  const accountId = useScoreboardAccount()
+  return <ScoreboardSelectForm key={accountId ?? 'guest'} accountId={accountId} />
+}
+
+function ScoreboardSelectForm({accountId}: {accountId: string | null}) {
   const [selectedKey, setSelectedKey] = useState<TemplateKey | null>(null)
   const [config, setConfig] = useState<ScoreConfig | null>(null)
   // 队伍名从本地记忆恢复：切模板不能把它们冲掉（03-pages §S14 坑 1）
-  const [teams, setTeams] = useState<ScoreTeam[]>(() => defaultTeams(loadTeamNames()))
+  const [teams, setTeams] = useState<ScoreTeam[]>(() => defaultTeams(loadTeamNames(accountId)))
 
   const handleSelect = useCallback((key: TemplateKey) => {
     const tpl = TEMPLATES.find((item) => item.key === key)
@@ -167,9 +173,9 @@ export default function ScoreboardSelect() {
       const next = teams.map((team, teamIndex) => (teamIndex === index ? {...team, name} : team))
       setTeams(next)
       // 队伍名本地记忆：下次进来自动带出，不需要重填
-      saveTeamNames(next.map((team) => team.name))
+      saveTeamNames(accountId, next.map((team) => team.name))
     },
-    [teams]
+    [accountId, teams]
   )
 
   const handleStart = useCallback(() => {
@@ -184,9 +190,9 @@ export default function ScoreboardSelect() {
       score: 0,
       games: 0
     }))
-    saveSession(createSession(selectedKey, config, readyTeams))
+    saveSession(accountId, createSession(selectedKey, config, readyTeams))
     Taro.navigateTo({url: '/pages/scoreboard/board/index?restored=0'})
-  }, [selectedKey, config, teams])
+  }, [accountId, selectedKey, config, teams])
 
   const isCustom = selectedKey === 'custom'
 

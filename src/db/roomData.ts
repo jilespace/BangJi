@@ -142,9 +142,28 @@ interface Snapshot {
   lastSettlement: SettlementEvent | null
   match: MatchState | null
   recentEvents: RoomEvent[]
+  currentMatchGames?: GameEvent[] | null
   totalSettledPot: number
   teaCollectedRounds: number
   recentTransfers: TransferEvent[]
+  partialReplay?: false
+}
+
+type ReplayRoomInfo = Omit<RoomInfo, 'ownerId' | 'roundNo' | 'playedCount' | 'revision' | 'teaFund'> & {
+  ownerId: number | null
+  roundNo: number | null
+  playedCount: number | null
+  revision: number | null
+  teaFund: number | null
+}
+
+interface PartialReplaySnapshot {
+  partialReplay: true
+  room: ReplayRoomInfo
+  rules: Rules | null
+  me: Pick<Member, 'leftAt'>
+  members: []
+  match: null
 }
 
 export interface Page<T> {items: T[]; page: number; pageSize: number; total: number}
@@ -163,19 +182,23 @@ export function apiId(value: NullableId): string | null {
   return value == null ? null : String(value)
 }
 
-function toRoom(info: RoomInfo, rules: Rules): Room {
-  const {tea, billiards, ledger} = rules
+function toRoom(info: ReplayRoomInfo, rules: Rules | null): Room {
+  const tea = rules?.tea
+  const billiards = rules?.billiards
+  const ledger = rules?.ledger
   return {
     room_id: String(info.id), room_code: info.roomCode, name: info.name, game_type: info.gameType,
-    owner_openid: String(info.ownerId), round_no: info.roundNo, played_count: info.playedCount, status: info.status,
-    denominations: rules.denominations, proxy_mode: rules.proxyMode,
-    tea_enabled: tea.enabled, tea_mode: tea.mode, tea_ratio: tea.ratio, tea_fixed: tea.fixed, tea_cap: tea.cap,
-    tea_owner_openid: apiId(tea.recipientId), tea_rule_version: tea.version,
-    card_face_value: billiards.cardFaceValue, game_points: billiards.gamePoints, surplus_enabled: billiards.surplusEnabled,
-    surplus_ratio: billiards.surplusRatio, elastic_handicap_enabled: billiards.elasticHandicap,
-    handicap_cap: billiards.handicapCap, team_scoring_mode: billiards.teamScoringMode,
-    quick_amounts: ledger.quickAmounts, card_tea_pct: ledger.teaPct, card_tea_cap: ledger.teaCap,
-    card_tea_fund: info.teaFund, card_tea_rule_version: ledger.version, agent_mode: ledger.agentMode,
+    owner_openid: info.ownerId == null ? '' : String(info.ownerId), round_no: info.roundNo ?? 0,
+    played_count: info.playedCount ?? 0, status: info.status,
+    denominations: rules?.denominations ?? [], proxy_mode: rules?.proxyMode ?? false,
+    tea_enabled: tea?.enabled ?? false, tea_mode: tea?.mode ?? 'ratio', tea_ratio: tea?.ratio ?? 0,
+    tea_fixed: tea?.fixed ?? 0, tea_cap: tea?.cap ?? 0, tea_owner_openid: apiId(tea?.recipientId ?? null),
+    tea_rule_version: tea?.version ?? 0, card_face_value: billiards?.cardFaceValue ?? 0,
+    game_points: billiards?.gamePoints ?? 0, surplus_enabled: billiards?.surplusEnabled ?? false,
+    surplus_ratio: billiards?.surplusRatio ?? 0, elastic_handicap_enabled: billiards?.elasticHandicap ?? false,
+    handicap_cap: billiards?.handicapCap ?? 0, team_scoring_mode: billiards?.teamScoringMode ?? '',
+    quick_amounts: ledger?.quickAmounts ?? [], card_tea_pct: ledger?.teaPct ?? 0, card_tea_cap: ledger?.teaCap ?? 0,
+    card_tea_fund: info.teaFund ?? 0, card_tea_rule_version: ledger?.version ?? 0, agent_mode: ledger?.agentMode ?? false,
     created_at: utc(info.createdAt), archived_at: utc(info.archivedAt)
   }
 }
@@ -258,7 +281,7 @@ function ledgerEvents(roomId: string, rows: RoomEvent[]) {
   return {transfers, teaLogs}
 }
 
-async function readSnapshot(roomId: string): Promise<Snapshot | null> {
+async function readSnapshot(roomId: string): Promise<Snapshot | PartialReplaySnapshot | null> {
   try {
     return await request(roomPath(roomId))
   } catch (error) {
@@ -290,11 +313,13 @@ export function profileMapOf(profiles: Profile[]) {
 
 export async function getRoomView(roomId: string) {
   const snapshot = await readSnapshot(roomId)
-  if (!snapshot || (snapshot.room.status === 'active' && snapshot.me.leftAt)) return null
+  if (!snapshot || snapshot.partialReplay || (snapshot.room.status === 'active' && snapshot.me.leftAt)) return null
   const {room, rules, match, recentEvents} = snapshot
   const members = snapshot.members.map((member) => toMember(roomId, member))
-  const gameRows = recentEvents.filter((event): event is GameEvent => event.kind === 'game' && !event.revokedAt)
-  const matchGames = match ? gameRows.filter((event) => event.groupNo === match.matchNo) : []
+  const matchGames = match
+    ? snapshot.currentMatchGames ?? recentEvents.filter((event): event is GameEvent =>
+        event.kind === 'game' && event.groupNo === match.matchNo && !event.revokedAt)
+    : []
   const games = match && matchGames.length < match.scoreA + match.scoreB
     ? (await events(roomId, {kind: 'game', groupNo: match.matchNo}))
         .filter((event): event is GameEvent => event.kind === 'game' && !event.revokedAt)
@@ -358,8 +383,11 @@ export async function getRoomReplay(roomId: string) {
     matches.set(detail.matchNo, toMatch(roomId, detail, current?.created_at ?? snapshot.room.createdAt, current?.finished_at ?? null))
   }
   return {
-    room: toRoom(snapshot.room, snapshot.rules), members: snapshot.members.map((member) => toMember(roomId, member)),
+    room: toRoom(snapshot.room, snapshot.partialReplay ? null : snapshot.rules),
+    members: snapshot.members.map((member) => toMember(roomId, member)),
     profiles: profilesOf(snapshot.members), rounds, bets, matches: [...matches.values()], games,
+    leftAt: utc(snapshot.me.leftAt),
+    partialReplay: snapshot.partialReplay === true,
     ...ledgerEvents(roomId, rows)
   }
 }

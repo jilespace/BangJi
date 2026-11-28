@@ -2,7 +2,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 import Taro, {useShareAppMessage, useShareTimeline} from '@tarojs/taro'
 
-import {saveScoreboardRecord} from '@/db/api'
+import {useScoreboardAccount} from '@/contexts/AuthContext'
+import {getLocalScoreboardRecords, storeCompletedScoreboard, subscribeToScoreboardHistory} from '@/db/scoreboardHistory'
 import {cx} from '@/utils/cx'
 import {
   type ScoreConfig,
@@ -10,10 +11,12 @@ import {
   type UndoEntry,
   checkGameWin,
   checkMatchOver,
+  createRematch,
   currentTarget,
   gamesNeeded,
   isDecidingGame,
   loadSession,
+  matchResult,
   saveSession,
   serveHint,
   templateOf,
@@ -232,12 +235,16 @@ function TeamZone({
 }
 
 export default function ScoreboardBoard() {
+  const accountId = useScoreboardAccount()
+  return <ScoreboardBoardView key={accountId ?? 'guest'} accountId={accountId} />
+}
+
+function ScoreboardBoardView({accountId}: {accountId: string | null}) {
   const [session, setSession] = useState<ScoreboardSession | null>(null)
   const [ready, setReady] = useState(false)
   const [resetBarVisible, setResetBarVisible] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saveState, setSaveState] = useState<'unsaved' | 'pending' | 'synced'>('unsaved')
   const [vibrateOn, setVibrateOn] = useState(true)
   const [landscape, setLandscape] = useState(false)
 
@@ -253,14 +260,25 @@ export default function ScoreboardBoard() {
   const vibrateOnRef = useRef(true)
   const lastVibrateAt = useRef(0)
 
+  const updateSaveState = useCallback(() => {
+    const recordId = sessionRef.current?.recordId
+    const saved = accountId && getLocalScoreboardRecords(accountId).find((record) => record.clientRecordId === recordId)
+    setSaveState(!saved ? 'unsaved' : saved.pending ? 'pending' : 'synced')
+  }, [accountId])
+
+  useEffect(() => {
+    if (accountId) return subscribeToScoreboardHistory(accountId, updateSaveState)
+  }, [accountId, updateSaveState])
+
   // 初始化：restored=1 表示从首页「继续计分」进来，读本地会话；否则也从本地恢复（会话只存本地）
   useEffect(() => {
     const params = Taro.getCurrentInstance().router?.params || {}
     const restoredFlag = params.restored === '1'
-    const savedSession = loadSession()
+    const savedSession = loadSession(accountId)
     if (savedSession) {
       sessionRef.current = savedSession
       setSession(savedSession)
+      updateSaveState()
       // 明确告诉用户这是上次的比分，避免误以为开了新局
       if (restoredFlag) Taro.showToast({title: '已恢复上次比分', icon: 'none'})
     }
@@ -279,15 +297,15 @@ export default function ScoreboardBoard() {
         // 同上，静默忽略
       }
     }
-  }, [])
+  }, [accountId, updateSaveState])
 
   // 会话既进 React state 也进本地 storage，离开页面再回来能原样恢复；
   // 同时同步进 ref，保证连续事件不会基于旧快照计算。
   const persist = useCallback((next: ScoreboardSession) => {
     sessionRef.current = next
     setSession(next)
-    saveSession(next)
-  }, [])
+    saveSession(accountId, next)
+  }, [accountId])
 
   useEffect(() => {
     vibrateOnRef.current = vibrateOn
@@ -433,33 +451,29 @@ export default function ScoreboardBoard() {
     })
   }, [session, persist])
 
-  // 保存战绩到云端
-  const handleSave = useCallback(async () => {
-    if (!session || saving || saved) return
-    setSaving(true)
-    const res = await saveScoreboardRecord(
-      session.recordId,
-      session.template,
-      session.config as unknown as Record<string, unknown>,
-      session.teams,
-      session.gameHistory
-    )
-    setSaving(false)
-    if (res.ok) {
-      setSaved(true)
-      Taro.showToast({title: '战绩已保存', icon: 'success'})
-    } else {
-      Taro.showToast({title: '保存失败，请重试', icon: 'none'})
+  const handleSave = useCallback(() => {
+    const current = sessionRef.current
+    if (!current?.matchOver || saveState !== 'unsaved') return
+    if (!accountId) {
+      Taro.showToast({title: '登录账号后开始的比赛才能保存战绩', icon: 'none'})
+      return
     }
-  }, [session, saving, saved])
+    try {
+      storeCompletedScoreboard(accountId, current)
+      updateSaveState()
+      Taro.showToast({title: '战绩已保存到本机', icon: 'success'})
+    } catch {
+      Taro.showToast({title: '战绩保存失败，请重试', icon: 'none'})
+    }
+  }, [accountId, saveState, updateSaveState])
 
   // 再来一局：清比分与局记录，模板与队伍名保留
   const handleRematch = useCallback(() => {
-    if (!session) return
-    const teams = session.teams.map((team) => ({...team, score: 0, games: 0}))
-    persist({...session, teams, gameHistory: [], undoStack: [], matchOver: false})
-    setSaved(false)
-  }, [session, persist])
+    const current = sessionRef.current
+    if (!current?.matchOver) return
+    persist(createRematch(current))
+    setSaveState('unsaved')
+  }, [persist])
 
   // 长按连加：点击交给 onClick（鼠标/触摸都可靠），touch 事件只驱动连加。
   // ⚠️ 计时器必须「同一时刻只有一路」：
@@ -575,8 +589,7 @@ export default function ScoreboardBoard() {
   const currentRound = Math.max(1, Math.min(matchOver ? gameIndex : gameIndex + 1, totalGames))
   const rulesText = `${formatBestOf(config)}${target > 0 ? ` · 目标 ${target} 分` : ''}${decider ? ' · 决胜局' : ''}`
 
-  // 平局判定必须严格大于：0:0 时两侧都「没赢」，不能把胜方默认给 A（03-pages §S4 坑 1）
-  const winnerIndex: 0 | 1 | null = teamA.games === teamB.games ? null : teamA.games > teamB.games ? 0 : 1
+  const {a: resultA, b: resultB, winner: winnerIndex, unit: resultUnit} = matchResult(teams, gameHistory)
   const winnerTeam = winnerIndex == null ? null : teams[winnerIndex]
   const winnerPalette = winnerIndex == null ? null : PALETTE[winnerIndex === 0 ? 'a' : 'b']
 
@@ -739,8 +752,8 @@ export default function ScoreboardBoard() {
         showClose={false}
         footer={
           <>
-            <AppButton variant="primary" loading={saving} disabled={saved} onClick={handleSave}>
-              {saved ? '已保存到战绩' : '保存到战绩'}
+            <AppButton variant="primary" disabled={saveState !== 'unsaved'} onClick={handleSave}>
+              {saveState === 'pending' ? '已保存到本机 · 待同步' : saveState === 'synced' ? '已保存到战绩' : '保存到战绩'}
             </AppButton>
             <AppButton variant="secondary" onClick={handleRematch}>
               再来一局
@@ -764,10 +777,10 @@ export default function ScoreboardBoard() {
             <p className="text-[17px] font-black leading-none text-t1">平局 · 未分胜负</p>
           )}
           <p className="num text-stat-xl font-black leading-none text-t1">
-            {teamA.games} : {teamB.games}
+            {resultA} : {resultB}
           </p>
           <p className="text-[10px] leading-none text-t4">
-            {teamA.name} {teamA.games} 局 · {teamB.name} {teamB.games} 局
+            {teamA.name} {resultA} {resultUnit} · {teamB.name} {resultB} {resultUnit}
           </p>
         </div>
 

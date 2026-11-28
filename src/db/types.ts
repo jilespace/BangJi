@@ -166,6 +166,7 @@ export type ActionResult<T> =
 
 export interface ScoreboardRecord {
   id: string
+  clientRecordId: string
   template: string
   config: Record<string, unknown>
   teams: {name: string; color: string; score: number; games: number}[]

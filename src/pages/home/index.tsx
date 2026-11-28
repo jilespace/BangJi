@@ -2,7 +2,7 @@
 import {useCallback, useEffect, useState} from 'react'
 import Taro, {useDidShow} from '@tarojs/taro'
 
-import {useAuth} from '@/contexts/AuthContext'
+import {useAuth, useScoreboardAccount} from '@/contexts/AuthContext'
 import {getActiveRoom} from '@/db/api'
 import {errorMessage} from '@/client/bangji'
 import {parseRoomCode} from '@/utils/roomCode'
@@ -45,6 +45,7 @@ const GAME_TYPE_LABEL: Record<string, string> = {
 
 export default function Home() {
   const {user, profile, loading, authError, refreshProfile} = useAuth()
+  const scoreboardAccount = useScoreboardAccount()
   const userId = user?.id
   const [code, setCode] = useState('')
   const [activeRoom, setActiveRoom] = useState<ActiveRoomInfo | null>(null)
@@ -68,12 +69,12 @@ export default function Home() {
   }, [loadActive])
 
   useEffect(() => {
-    setHasScoreboard(!!loadSession())
-  }, [])
+    setHasScoreboard(!!loadSession(scoreboardAccount))
+  }, [scoreboardAccount])
 
   useDidShow(() => {
     loadActive()
-    setHasScoreboard(!!loadSession())
+    setHasScoreboard(!!loadSession(scoreboardAccount))
   })
 
   const goCreate = useCallback(() => {

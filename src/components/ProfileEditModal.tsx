@@ -2,7 +2,6 @@ import {useCallback, useEffect, useState} from 'react'
 import Taro from '@tarojs/taro'
 
 import {useAuth} from '@/contexts/AuthContext'
-import {uploadAvatar} from '@/utils/avatar'
 import {needsProfileOnboarding} from '@/utils/profileOnboarding'
 import {errorMessage} from '@/client/bangji'
 
@@ -73,18 +72,13 @@ export function ProfileEditModal({visible, onClose, onSaved, variant = 'edit', o
       return
     }
     if (saving || !user) return
-    // 若头像已上传但昵称保存失败，预览仍可用于重试提交。
     if (variant === 'onboard' && needsProfileOnboarding({nickname: name, avatar})) {
       Taro.showToast({title: '请选择头像或修改昵称', icon: 'none'})
       return
     }
     setSaving(true)
     try {
-      if (avatarFile) {
-        await uploadAvatar(avatarFile)
-        setAvatarFile('')
-      }
-      const {error} = await updateProfile(name)
+      const {error} = await updateProfile(name, avatarFile)
       if (error) throw error
       Taro.showToast({title: '已保存', icon: 'success'})
       onSaved?.()

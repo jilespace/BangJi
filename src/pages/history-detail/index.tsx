@@ -67,6 +67,8 @@ export default function HistoryDetail() {
   const [games, setGames] = useState<Game[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [transfers, setTransfers] = useState<Transfer[]>([])
+  const [leftAt, setLeftAt] = useState<string | null>(null)
+  const [partialReplay, setPartialReplay] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [loading, setLoading] = useState(true)
   const [showFinal, setShowFinal] = useState(false)
@@ -90,6 +92,8 @@ export default function HistoryDetail() {
       setMatches(result.matches)
       setGames(result.games)
       setTransfers(result.transfers)
+      setLeftAt(result.leftAt)
+      setPartialReplay(result.partialReplay)
     }).catch((error) => {
       if (current) setLoadError(errorMessage(error))
     }).finally(() => {
@@ -109,7 +113,10 @@ export default function HistoryDetail() {
     return map
   }, [profiles])
 
-  const nameOf = useCallback((id: string) => profileMap[id]?.nickname || '玩家', [profileMap])
+  const nameOf = useCallback(
+    (id: string) => profileMap[id]?.nickname || (partialReplay && id ? `玩家 #${id}` : '玩家'),
+    [partialReplay, profileMap]
+  )
 
   const ranked: RankedMember[] = useMemo(
     () =>
@@ -200,7 +207,7 @@ export default function HistoryDetail() {
       .sort((a, b) => (a.matchNo === b.matchNo ? b.gameNo - a.gameNo : b.matchNo - a.matchNo))
   }, [settledGames, nameOf])
 
-  const teaEnabled = !!room?.tea_enabled
+  const teaEnabled = !!room?.tea_enabled || teaFlow.length > 0
 
   const teaStats = useMemo(() => {
     if (!room?.tea_enabled) return null
@@ -258,10 +265,14 @@ export default function HistoryDetail() {
   }
 
   const archived = room.status === 'archived'
-  const roundCount = isBilliards ? matches.length : room.played_count
+  const activeTransfers = transfers.filter((item) => item.status === 'active')
+  const roundCount = isBilliards ? matches.length : partialReplay
+    ? (isCardbook ? activeTransfers.length : settledRounds.length)
+    : room.played_count
   const unit = isCardbook ? '笔' : isBilliards ? '场' : '局'
-  const totalTransferred = transfers.reduce((sum, item) => sum + (item.status === 'active' ? item.amount : 0), 0)
-  const headerMeta = `NO. ${formatRoomCode(room.room_code)} · ${archived ? '已归档' : '进行中'} · ${roundCount} ${unit}`
+  const totalTransferred = activeTransfers.reduce((sum, item) => sum + item.amount, 0)
+  const status = leftAt ? `离房回放 · 截至 ${formatTime(leftAt)}` : archived ? '已归档' : '进行中'
+  const headerMeta = `NO. ${formatRoomCode(room.room_code)} · ${status} · ${roundCount} ${unit}`
 
   const sortedRanked = [...ranked].sort((a, b) => b.total_score - a.total_score)
   const bigWinner = sortedRanked[0]
@@ -272,14 +283,16 @@ export default function HistoryDetail() {
       <Screen
         footer={
           <div className="footbar">
-            <AppButton
-              variant="secondary"
-              size="md"
-              icon="share"
-              className="h-[48px] rounded-[14px]"
-              onClick={() => setShowFinal(true)}>
-              分享战绩
-            </AppButton>
+            {!partialReplay ? (
+              <AppButton
+                variant="secondary"
+                size="md"
+                icon="share"
+                className="h-[48px] rounded-[14px]"
+                onClick={() => setShowFinal(true)}>
+                分享战绩
+              </AppButton>
+            ) : null}
             <AppButton
               variant="primary"
               size="md"
@@ -297,9 +310,11 @@ export default function HistoryDetail() {
         />
 
         <div className="flex flex-col gap-[14px]">
-          {/* 最终战绩卡：归档后是 FINAL，进行中给当前战绩（数据同源，只是措辞不同） */}
+          {partialReplay ? (
+            <p className="text-[11px] text-t4">这次离房没有保存战绩汇总，可查看离房前的流水。</p>
+          ) : (
           <Card className="flex flex-col gap-[12px] p-[16px]">
-            <SectionTitle label={archived ? 'FINAL · 最终战绩' : 'LIVE · 当前战绩'} />
+            <SectionTitle label={leftAt ? '离房时战绩' : archived ? 'FINAL · 最终战绩' : 'LIVE · 当前战绩'} />
             <div className="flex items-stretch gap-[10px]">
               <SummaryCell
                 label="大赢家"
@@ -321,6 +336,7 @@ export default function HistoryDetail() {
               />
             </div>
           </Card>
+          )}
 
           {/* 逐局流水 */}
           <Card className="flex flex-col gap-[4px] px-[14px] py-[14px]">

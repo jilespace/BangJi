@@ -30,6 +30,12 @@ interface Session {
   profile: ProfileResponse
 }
 
+interface StoredSession {
+  token: string
+  userId?: string
+  origin?: string
+}
+
 interface Envelope<T> {
   code: number
   msg: string
@@ -55,8 +61,43 @@ export function assetUrl(path: string): string {
   return path.startsWith('/') ? origin + path : path
 }
 
-function token(): string {
-  return Taro.getStorageSync<string>(tokenKey) || ''
+function storedSession(): StoredSession {
+  const stored = Taro.getStorageSync<StoredSession | string>(tokenKey)
+  if (typeof stored === 'string') return {token: stored}
+  if (stored?.origin === origin && typeof stored.token === 'string') return stored
+  return {token: ''}
+}
+
+const sessionListeners = new Set<() => void>()
+
+export function subscribeToSession(listener: () => void) {
+  sessionListeners.add(listener)
+  return () => { sessionListeners.delete(listener) }
+}
+
+export function scoreboardAccountId(): string | null {
+  try {
+    const {token, userId} = storedSession()
+    return token && typeof userId === 'string' && userId ? userId : null
+  } catch {
+    return null
+  }
+}
+
+function rememberSession(token: string, userId: number) {
+  const id = String(userId)
+  const current = storedSession()
+  if (current.token === token && current.userId === id) return
+  Taro.setStorageSync(tokenKey, {token, userId: id, origin})
+  sessionListeners.forEach((listener) => listener())
+}
+
+export function scoreboardStorageKey(key: string, accountId: string | null) {
+  return key + ':' + origin + ':' + (accountId ?? 'guest')
+}
+
+function accountChanged() {
+  return new BangjiApiError('登录账号已切换，请重试', 409, 'ACCOUNT_CHANGED')
 }
 
 let signingIn: Promise<Session> | undefined
@@ -64,11 +105,13 @@ let signingIn: Promise<Session> | undefined
 function signIn(): Promise<Session> {
   if (!signingIn) {
     signingIn = (async () => {
+      const previousToken = storedSession().token
       if (Taro.getEnv() !== Taro.ENV_TYPE.WEAPP) throw new Error('请在微信小程序中登录')
       const {code} = await Taro.login()
       if (!code) throw new Error('微信登录失败，请重试')
       const session = await send<Session>('/auth/wx-login', 'POST', '', {code})
-      Taro.setStorageSync(tokenKey, session.token)
+      if (storedSession().token !== previousToken) throw accountChanged()
+      rememberSession(session.token, session.profile.userId)
       return session
     })().finally(() => {
       signingIn = undefined
@@ -92,13 +135,16 @@ async function send<T>(path: string, method: Method, accessToken: string, data?:
 }
 
 async function withSession<T>(invoke: (accessToken: string) => Promise<T>): Promise<T> {
-  const accessToken = token() || (await signIn()).token
+  const accessToken = storedSession().token || (await signIn()).token
   try {
     return await invoke(accessToken)
   } catch (error) {
     if (!(error instanceof BangjiApiError) || error.status !== 401) throw error
-    if (token() === accessToken) Taro.removeStorageSync(tokenKey)
-    return invoke(token() || (await signIn()).token)
+    if (storedSession().token === accessToken) {
+      Taro.removeStorageSync(tokenKey)
+      sessionListeners.forEach((listener) => listener())
+    }
+    return invoke(storedSession().token || (await signIn()).token)
   }
 }
 
@@ -106,21 +152,38 @@ export function request<T>(path: string, method: Method = 'GET', data?: object, 
   return withSession((accessToken) => send(path, method, accessToken, data, key))
 }
 
-export function loadProfile(): Promise<ProfileResponse> {
-  return token() ? request('/profile') : signIn().then(({profile}) => profile)
+export async function requestForScoreboardAccount<T>(accountId: string, path: string, method: Method = 'GET', data?: object): Promise<T> {
+  if (scoreboardAccountId() !== accountId) throw accountChanged()
+  return withSession(async (accessToken) => {
+    const current = storedSession()
+    if (current.token !== accessToken || current.userId !== accountId) throw accountChanged()
+    const result = await send<T>(path, method, accessToken, data)
+    if (scoreboardAccountId() !== accountId) throw accountChanged()
+    return result
+  })
 }
 
-export async function uploadProfileAvatar(filePath: string): Promise<ProfileResponse> {
+export function loadProfile(): Promise<ProfileResponse> {
+  if (!storedSession().token) return signIn().then(({profile}) => profile)
+  return withSession(async (accessToken) => {
+    const profile = await send<ProfileResponse>('/profile', 'GET', accessToken)
+    if (storedSession().token !== accessToken) throw accountChanged()
+    rememberSession(accessToken, profile.userId)
+    return profile
+  })
+}
+
+export async function uploadProfileWithAvatar(nickname: string, filePath: string): Promise<ProfileResponse> {
   return withSession(async (accessToken) => {
     const response = await Taro.uploadFile({
-      url: assetUrl('/api/bangji/profile/avatar'), filePath, name: 'file',
+      url: assetUrl('/api/bangji/profile'), filePath, name: 'file', formData: {nickname},
       header: {Authorization: 'Bearer ' + accessToken}, timeout: 12000
     })
     let body: Envelope<ProfileResponse> | undefined
     try {
       body = JSON.parse(response.data)
     } catch {
-      throw new BangjiApiError('头像上传失败，请重试', response.statusCode)
+      throw new BangjiApiError('资料保存失败，请重试', response.statusCode)
     }
     return unwrap(response.statusCode, body)
   })

@@ -1,5 +1,6 @@
 // 通用计分板：类型定义、模板预设、规则引擎、本地持久化
 import Taro from '@tarojs/taro'
+import {scoreboardStorageKey} from '@/client/bangji'
 
 // ============ 类型 ============
 export type TemplateKey = 'pingpong' | 'badminton' | 'volleyball' | 'basketball' | 'billiards' | 'custom'
@@ -164,6 +165,14 @@ export function checkMatchOver(config: ScoreConfig, gamesA: number, gamesB: numb
   return gamesA >= needed || gamesB >= needed
 }
 
+// 与战绩服务一致：有逐局记录用胜局数，否则用当前比分。
+export function matchResult(teams: ScoreTeam[], gameHistory: GameScore[]) {
+  const field = gameHistory.length > 0 ? 'games' : 'score'
+  const a = teams[0]?.[field] ?? 0
+  const b = teams[1]?.[field] ?? 0
+  return {a, b, winner: a === b ? null : a > b ? 0 : 1, unit: field === 'games' ? '局' : '分'}
+}
+
 // 发球权提示文本
 export function serveHint(config: ScoreConfig, template: TemplateKey, scoreA: number, scoreB: number): string {
   if (!config.serveRotate) return ''
@@ -183,20 +192,18 @@ export function serveHint(config: ScoreConfig, template: TemplateKey, scoreA: nu
 }
 
 // ============ 本地持久化 ============
-const STORAGE_KEY = 'scoreboard_session'
-
-export function saveSession(session: ScoreboardSession) {
+export function saveSession(accountId: string | null, session: ScoreboardSession) {
   const data = {...session, updatedAt: Date.now()}
   try {
-    Taro.setStorageSync(STORAGE_KEY, data)
+    Taro.setStorageSync(scoreboardStorageKey('scoreboard_session', accountId), data)
   } catch (e) {
     console.error('saveSession error', e)
   }
 }
 
-export function loadSession(): ScoreboardSession | null {
+export function loadSession(accountId: string | null): ScoreboardSession | null {
   try {
-    const data = Taro.getStorageSync(STORAGE_KEY)
+    const data = Taro.getStorageSync(scoreboardStorageKey('scoreboard_session', accountId))
     if (data?.template) {
       const session = data as ScoreboardSession
       return session.recordId ? session : {...session, recordId: 'legacy-' + String(session.updatedAt)}
@@ -208,26 +215,25 @@ export function loadSession(): ScoreboardSession | null {
   }
 }
 
-export function clearSession() {
+export function clearSession(accountId: string | null) {
   try {
-    Taro.removeStorageSync(STORAGE_KEY)
+    Taro.removeStorageSync(scoreboardStorageKey('scoreboard_session', accountId))
   } catch (e) {
     console.error('clearSession error', e)
   }
 }
 
 // 队伍名本地记忆
-const NAMES_KEY = 'scoreboard_team_names'
-export function saveTeamNames(names: string[]) {
+export function saveTeamNames(accountId: string | null, names: string[]) {
   try {
-    Taro.setStorageSync(NAMES_KEY, names)
+    Taro.setStorageSync(scoreboardStorageKey('scoreboard_team_names', accountId), names)
   } catch (e) {
     console.error('saveTeamNames error', e)
   }
 }
-export function loadTeamNames(): string[] {
+export function loadTeamNames(accountId: string | null): string[] {
   try {
-    const data = Taro.getStorageSync(NAMES_KEY)
+    const data = Taro.getStorageSync(scoreboardStorageKey('scoreboard_team_names', accountId))
     if (Array.isArray(data) && data.length) return data as string[]
     return ['主队', '客队']
   } catch (e) {
@@ -262,4 +268,9 @@ export function createSession(template: TemplateKey, config: ScoreConfig, teams:
     matchOver: false,
     updatedAt: Date.now()
   }
+}
+
+export function createRematch(session: ScoreboardSession): ScoreboardSession {
+  const teams = session.teams.map((team) => ({...team, score: 0, games: 0}))
+  return createSession(session.template, session.config, teams)
 }

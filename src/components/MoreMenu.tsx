@@ -29,8 +29,7 @@ export interface MoreMenuProps {
 /**
  * S19 · 更多菜单（sheet）
  * ---------------------------------------------------------------------------
- * 只做视觉层：菜单项的 key 与显示条件完全沿用旧实现，三个变体（zjh / billiards / cardbook）
- * 的调用方各自处理 key，所以这里不能改 key 名，也不能合并行。
+ * 三个变体（zjh / billiards / cardbook）的调用方各自处理 key。
  * 行高 52、无分隔线，靠行高形成节奏（02-components §6.1）；危险行只描红不铺底。
  */
 export function MoreMenu({
@@ -84,6 +83,8 @@ export function MoreMenu({
     }
   }
 
+  const visibleItems = isOwner ? items : items.filter((item) => item.key !== 'undo' && item.key !== 'change_winner')
+
   return (
     <Sheet
       visible={visible}
@@ -96,7 +97,7 @@ export function MoreMenu({
         </AppButton>
       }>
       <div className="flex flex-col">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <Pressable
             key={item.key}
             className="flex items-center gap-[12px] h-[52px]"

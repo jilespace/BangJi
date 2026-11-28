@@ -1,4 +1,4 @@
-import {assetUrl, BangjiApiError, errorMessage, request, requestKey} from '@/client/bangji'
+import {assetUrl, BangjiApiError, errorMessage, request, requestForScoreboardAccount, requestKey} from '@/client/bangji'
 import {roomPath, utc, type BilliardsDetail, type Page, type RoomInfo, type SettlementDetail, type TransferDetail} from './roomData'
 import type {ActionResult, ScoreboardRecord} from './types'
 
@@ -45,8 +45,9 @@ export interface HistoryRoom {
   name: string
   gameType: string
   status: RoomInfo['status']
-  playedCount: number
-  myScore: number
+  playedCount: number | null
+  myScore: number | null
+  leftAt?: string | null
 }
 
 interface ProfileStats {
@@ -105,6 +106,10 @@ export function createRoom(
 
 export function joinRoom(roomCode: string) {
   return action(() => request<RoomRef>('/rooms/join', 'POST', {roomCode}))
+}
+
+export function switchRoom(roomCode: string, fromRoomId: string) {
+  return action(() => request<RoomRef>('/rooms/switch', 'POST', {roomCode, fromRoomId: Number(fromRoomId)}))
 }
 
 export function leaveRoom(roomId: string) {
@@ -232,14 +237,22 @@ type ScoreboardEntry = Omit<ScoreboardRecord, 'id' | 'created_at' | 'game_histor
   gameHistory: ScoreboardRecord['game_history']
 }
 
-export function saveScoreboardRecord(
-  clientRecordId: string, template: string, config: Record<string, unknown>,
-  teams: ScoreboardRecord['teams'], gameHistory: ScoreboardRecord['game_history']
-) {
-  return action(() => request('/scoreboard/records', 'POST', {clientRecordId, template, config, teams, gameHistory}))
+function scoreboardRecord({id, createdAt, gameHistory, ...record}: ScoreboardEntry): ScoreboardRecord {
+  return {...record, id: String(id), created_at: utc(createdAt), game_history: gameHistory}
 }
 
-export async function getScoreboardRecords(): Promise<ScoreboardRecord[]> {
-  const {items} = await request<Page<ScoreboardEntry>>('/scoreboard/records?pageSize=100')
-  return items.map(({id, createdAt, gameHistory, ...row}) => ({...row, id: String(id), created_at: utc(createdAt), game_history: gameHistory}))
+export async function saveScoreboardRecord(accountId: string, record: ScoreboardRecord): Promise<ScoreboardRecord> {
+  const {clientRecordId, template, config, teams, game_history: gameHistory} = record
+  const saved = await requestForScoreboardAccount<ScoreboardEntry>(
+    accountId, '/scoreboard/records', 'POST', {clientRecordId, template, config, teams, gameHistory}
+  )
+  if (saved?.clientRecordId !== clientRecordId || !Number.isSafeInteger(saved.id) || saved.id <= 0) {
+    throw new Error('战绩同步结果无效，请重试')
+  }
+  return scoreboardRecord(saved)
+}
+
+export async function getScoreboardRecords(accountId: string, page = 1): Promise<Page<ScoreboardRecord>> {
+  const result = await requestForScoreboardAccount<Page<ScoreboardEntry>>(accountId, '/scoreboard/records?pageSize=24&page=' + page)
+  return {...result, items: result.items.map(scoreboardRecord)}
 }

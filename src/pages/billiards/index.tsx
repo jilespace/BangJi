@@ -110,7 +110,9 @@ export default function BilliardsPage() {
   useShareTimeline(() => ({title: `我在${room?.name || '台球房间'}等你，一起来记分`}))
 
   const isOwner = !!room && !!user && room.owner_openid === user.id
-  const currentMatch = match?.status === 'playing' ? match : null
+  const isArchived = room?.status === 'archived'
+  const canManageRoom = isOwner && !isArchived
+  const currentMatch = !isArchived && match?.status === 'playing' ? match : null
   // 已结束的最近一场：用来区分「未开场」与「本场已结束」，两者都给重新选阵入口
   const finishedMatch = !currentMatch ? match : null
 
@@ -200,7 +202,7 @@ export default function BilliardsPage() {
   }, [roomId, match, loadAll])
 
   const handleFinishMatch = useCallback(async () => {
-    if (!currentMatch) return
+    if (!isOwner || !currentMatch) return
     Taro.showModal({
       title: '结束本场',
       content: '结束本场后将归档当前对阵，确定结束？',
@@ -217,7 +219,7 @@ export default function BilliardsPage() {
         setShowMatchSetup(true)
       }
     })
-  }, [roomId, currentMatch, loadAll])
+  }, [roomId, currentMatch, isOwner, loadAll])
 
   const handleLeave = useCallback(async () => {
     if (!user) return
@@ -398,7 +400,7 @@ export default function BilliardsPage() {
   const codeText = formatRoomCode(room.room_code)
   const headMeta = [
     codeText ? `NO. ${codeText}` : null,
-    currentMatch ? `MATCH ${pad2(currentMatch.match_no)}` : finishedMatch ? '本场已结束' : '未开场'
+    isArchived ? '已归档' : currentMatch ? `MATCH ${pad2(currentMatch.match_no)}` : finishedMatch ? '本场已结束' : '未开场'
   ]
     .filter(Boolean)
     .join(' · ')
@@ -408,26 +410,41 @@ export default function BilliardsPage() {
       footer={
         <div className="footbar">
           <div className="flex items-center gap-[10px]">
-            {/* 更多：52 方形图标按钮（设计稿底部「更多 52」），下拉行为走既有 MoreMenu */}
-            <Pressable
-              className="icon-btn icon-btn--raised w-[52px] h-[52px] rounded-[16px] shrink-0"
-              hover="press"
-              onClick={() => setShowMore(true)}>
-              <Icon name="more-dots" size={20} className="text-t2" />
-            </Pressable>
-            {currentMatch ? (
+            {isArchived ? (
               <>
-                <AppButton variant="secondary" className="w-[76px] h-[52px] px-[0px] shrink-0" onClick={handleFinishMatch}>
-                  换阵
+                <AppButton
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => Taro.navigateTo({url: `/pages/history-detail/index?id=${roomId}`})}>
+                  查看流水
                 </AppButton>
-                <AppButton variant="primary" className="flex-1 min-w-[0px] h-[52px]" onClick={() => setEndGame({matchNo: currentMatch.match_no, gameNo: nextGame})}>
-                  本局结束
+                <AppButton variant="primary" className="flex-1" onClick={() => setShowFinal(true)}>
+                  最终结算
                 </AppButton>
               </>
             ) : (
-              <AppButton variant="primary" className="flex-1 min-w-[0px] h-[52px]" onClick={openMatchSetup}>
-                {finishedMatch ? '开新场' : '选择对阵'}
-              </AppButton>
+              <>
+                <Pressable
+                  className="icon-btn icon-btn--raised w-[52px] h-[52px] rounded-[16px] shrink-0"
+                  hover="press"
+                  onClick={() => setShowMore(true)}>
+                  <Icon name="more-dots" size={20} className="text-t2" />
+                </Pressable>
+                {currentMatch && isOwner ? (
+                  <AppButton variant="secondary" className="w-[76px] h-[52px] px-[0px] shrink-0" onClick={handleFinishMatch}>
+                    换阵
+                  </AppButton>
+                ) : null}
+                {currentMatch ? (
+                  <AppButton variant="primary" className="flex-1 min-w-[0px] h-[52px]" onClick={() => setEndGame({matchNo: currentMatch.match_no, gameNo: nextGame})}>
+                    本局结束
+                  </AppButton>
+                ) : (
+                  <AppButton variant="primary" className="flex-1 min-w-[0px] h-[52px]" onClick={openMatchSetup}>
+                    {finishedMatch ? '开新场' : '选择对阵'}
+                  </AppButton>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -437,14 +454,14 @@ export default function BilliardsPage() {
         title={room.name}
         meta={headMeta}
         onBack={() => Taro.navigateBack()}
-        right={
+        right={isArchived ? undefined : (
           // 视觉 32，外层 6px 内边距把可点区域撑到 44（02-components §1.4）
           <Pressable className="p-[6px] -mr-[6px]" hover="none" onClick={() => setShowInvite(true)}>
             <div className="icon-btn icon-btn--raised">
               <Icon name="share" size={16} className="text-t2" />
             </div>
           </Pressable>
-        }
+        )}
       />
 
       {currentMatch ? (
@@ -456,6 +473,12 @@ export default function BilliardsPage() {
           elasticHandicap={elasticHandicap}
           sideAName={sideNames(currentMatch.side_a)}
           sideBName={sideNames(currentMatch.side_b)}
+        />
+      ) : isArchived ? (
+        <EmptyState
+          icon="empty-room"
+          title="房间已归档"
+          desc={finishedMatch ? `上一场 ${finishedMatch.score_a} : ${finishedMatch.score_b}` : '本房间没有开场记录'}
         />
       ) : (
         <EmptyState
@@ -489,8 +512,8 @@ export default function BilliardsPage() {
       ) : null}
 
       {/* Modals */}
-      <InviteModal visible={showInvite} room={room} memberCount={members.length} roundNo={nextGame} onClose={() => setShowInvite(false)} />
-      <MoreMenu visible={showMore} isOwner={isOwner} variant="billiards" onClose={() => setShowMore(false)} onAction={handleMoreAction} />
+      <InviteModal visible={!isArchived && showInvite} room={room} memberCount={members.length} roundNo={nextGame} onClose={() => setShowInvite(false)} />
+      <MoreMenu visible={!isArchived && showMore} isOwner={isOwner} variant="billiards" onClose={() => setShowMore(false)} onAction={handleMoreAction} />
       <ProfileEditModal
         variant="onboard"
         visible={showOnboard}
@@ -499,7 +522,7 @@ export default function BilliardsPage() {
         onSaved={loadAll}
       />
       <MatchSetupModal
-        visible={showMatchSetup}
+        visible={!isArchived && showMatchSetup}
         options={members.map((m) => ({openid: m.openid, nickname: profileOf(m.openid).nickname}))}
         onClose={() => setShowMatchSetup(false)}
         onConfirm={handleCreateMatch}
@@ -519,10 +542,10 @@ export default function BilliardsPage() {
         />
       ) : null}
       {billiardsCfg ? (
-        <BilliardsConfigModal visible={showConfig} roomId={roomId} initial={billiardsCfg} onClose={() => setShowConfig(false)} onSaved={loadAll} />
+        <BilliardsConfigModal visible={canManageRoom && showConfig} roomId={roomId} initial={billiardsCfg} onClose={() => setShowConfig(false)} onSaved={loadAll} />
       ) : null}
       <TeaSettingsModal
-        visible={showTea}
+        visible={canManageRoom && showTea}
         roomId={roomId}
         initial={{
           enabled: room.tea_enabled,
@@ -540,7 +563,7 @@ export default function BilliardsPage() {
 
       {/* 转让房主 / 移出成员：二选一 picker，视觉统一到 Sheet 骨架 */}
       <Sheet
-        visible={!!pickerMode}
+        visible={canManageRoom && !!pickerMode}
         title={pickerMode === 'transfer' ? '转让房主给' : '移出成员'}
         subtitle={pickerMode === 'transfer' ? '选择一位成员接手房主' : '选择要移出房间的成员'}
         onClose={() => setPickerMode(null)}>

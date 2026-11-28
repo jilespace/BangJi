@@ -137,8 +137,8 @@ export default function History() {
 
           <div className="flex flex-col gap-[10px]">
             {items.map((room) => {
-              const archived = room.status === 'archived'
               const unit = room.gameType === 'cardbook' ? '笔' : '局'
+              const status = room.leftAt ? '离房回放' : room.status === 'archived' ? '已归档' : '进行中'
               return (
                 <Card
                   key={room.id}
@@ -147,16 +147,18 @@ export default function History() {
                   <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
                     <p className="ellipsis text-[14px] font-bold leading-[1.2] text-t1">{room.name}</p>
                     <p className="num text-[10px] leading-[1.3] text-t4">
-                      NO. {formatRoomCode(room.roomCode)} · {archived ? '已归档' : '进行中'} ·{' '}
-                      {room.playedCount} {unit}
+                      NO. {formatRoomCode(room.roomCode)} · {status}
+                      {room.playedCount === null ? '' : ` · ${room.playedCount} ${unit}`}
                     </p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-[3px]">
-                    <p className={cx('num text-[18px] font-black leading-none', TONE_TEXT[scoreTone(room.myScore)])}>
-                      {formatScore(room.myScore)}
-                    </p>
-                    <p className="text-[9px] leading-none text-t5">我的净额</p>
-                  </div>
+                  {room.myScore === null ? null : (
+                    <div className="flex shrink-0 flex-col items-end gap-[3px]">
+                      <p className={cx('num text-[18px] font-black leading-none', TONE_TEXT[scoreTone(room.myScore)])}>
+                        {formatScore(room.myScore)}
+                      </p>
+                      <p className="text-[9px] leading-none text-t5">我的净额</p>
+                    </div>
+                  )}
                 </Card>
               )
             })}
@@ -171,7 +173,7 @@ export default function History() {
 
           <div className="spacer" />
           <p className="pb-[21px] pt-[12px] text-center text-[10px] leading-[1.5] text-t5">
-            共 {items.length} 个房间 · 点按查看完整回放
+            共 {items.length} 个房间 · 点按查看回放
           </p>
         </>
       )}

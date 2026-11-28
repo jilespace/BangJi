@@ -10,7 +10,7 @@ import {useCallback, useEffect, useRef, useState} from 'react'
 import Taro, {useDidShow, useLoad} from '@tarojs/taro'
 
 import {useAuth} from '@/contexts/AuthContext'
-import {joinRoom, leaveRoom} from '@/db/api'
+import {joinRoom, switchRoom} from '@/db/api'
 import {parseRoomCode} from '@/utils/roomCode'
 import {cx} from '@/utils/cx'
 import {formatRoomCode} from '@/utils/format'
@@ -79,6 +79,7 @@ export default function JoinPage() {
   const [status, setStatus] = useState<Status>(urlCode ? 'loading' : 'input')
   const [code, setCode] = useState(urlCode.replace(/\D/g, '').slice(0, 6))
   const [errorMsg, setErrorMsg] = useState('')
+  const [ownerRoomId, setOwnerRoomId] = useState('')
   const [recent, setRecent] = useState<RecentRoom[]>(() => readRecentRooms())
   const codeRef = useRef(code)
   const processedRef = useRef('')
@@ -101,20 +102,15 @@ export default function JoinPage() {
       if (result.code === 'ALREADY_IN_ROOM' && result.existingRoomId) {
         const current = result.existingRoomId
         const choice = await Taro.showModal({
-          title: '已在其他房间', content: '是否退出当前房间并加入新房间？',
+          title: '已在其他房间', content: '成功加入新房间时才会退出当前房间。',
           confirmText: '切换房间', cancelText: '返回原房间'
         })
         if (!choice.confirm) {
           enterRoom(current)
           return
         }
-        const left = await leaveRoom(current)
-        if (!left.ok) {
-          setStatus('error')
-          setErrorMsg(left.error)
-          return
-        }
-        result = await joinRoom(roomCode)
+        result = await switchRoom(roomCode, current)
+        if (result.code === 'OWNER_MUST_TRANSFER') setOwnerRoomId(current)
       }
       if (result.ok) {
         enterRoom(String(result.data.id), result.data.roomCode)
@@ -144,6 +140,7 @@ export default function JoinPage() {
     }
     submittingRef.current = true
     codeRef.current = next
+    setOwnerRoomId('')
     setStatus('loading')
     try {
       await attemptJoin(next)
@@ -228,8 +225,8 @@ export default function JoinPage() {
       <Screen
         footer={
           <div className="footbar">
-            <AppButton variant="primary" onClick={handleRetry}>
-              重试
+            <AppButton variant="primary" onClick={ownerRoomId ? () => enterRoom(ownerRoomId) : handleRetry}>
+              {ownerRoomId ? '返回原房间' : '重试'}
             </AppButton>
             <AppButton variant="ghost" onClick={handleBackHome}>
               返回首页
@@ -245,7 +242,7 @@ export default function JoinPage() {
           variant="centered"
           icon="warning-triangle"
           title={errorMsg || '加入失败'}
-          desc="请确认房间码是否正确；房间已满时需要房主先移出成员"
+          desc={ownerRoomId ? '处理后可以再次切换房间' : '请确认房间码是否正确，或请房主检查目标房间人数'}
         />
       </Screen>
     )
@@ -311,11 +308,11 @@ export default function JoinPage() {
                 key={item.roomId}
                 className="flex items-center gap-[10px] h-[56px] px-[14px] rounded-[14px] bg-surface border border-line"
                 hover="press"
-                onClick={() => enterRoom(item.roomId, item.code)}>
+                onClick={() => submit(item.code)}>
                 <Icon name="clock" size={18} className="text-t3" />
                 <div className="flex-1 min-w-0 flex flex-col gap-[4px]">
                   <p className="num text-[13px] font-bold text-t1 leading-none">房间 {formatRoomCode(item.code)}</p>
-                  <p className="text-[10px] text-t4 leading-none">点按直接进入</p>
+                  <p className="text-[10px] text-t4 leading-none">点按加入房间</p>
                 </div>
                 <Icon name="chevron-right" size={16} className="text-t5" />
               </Pressable>

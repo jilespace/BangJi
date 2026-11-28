@@ -1,5 +1,5 @@
-import {createContext, type ReactNode, useCallback, useContext, useEffect, useState} from 'react'
-import {errorMessage, loadProfile, type ProfileResponse, request} from '@/client/bangji'
+import {createContext, type ReactNode, useCallback, useContext, useEffect, useState, useSyncExternalStore} from 'react'
+import {errorMessage, loadProfile, type ProfileResponse, request, scoreboardAccountId, subscribeToSession, uploadProfileWithAvatar} from '@/client/bangji'
 import type {Profile} from '@/db/types'
 
 interface AuthContextType {
@@ -8,7 +8,7 @@ interface AuthContextType {
   loading: boolean
   authError: string | null
   refreshProfile: () => Promise<void>
-  updateProfile: (nickname: string) => Promise<{error: Error | null}>
+  updateProfile: (nickname: string, avatarFile?: string) => Promise<{error: Error | null}>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -34,9 +34,11 @@ export function AuthProvider({children}: {children: ReactNode}) {
     }
   }, [])
 
-  const updateProfile = useCallback(async (nickname: string) => {
+  const updateProfile = useCallback(async (nickname: string, avatarFile?: string) => {
     try {
-      const updated = await request<ProfileResponse>('/profile', 'PUT', {nickname})
+      const updated = avatarFile
+        ? await uploadProfileWithAvatar(nickname, avatarFile)
+        : await request<ProfileResponse>('/profile', 'PUT', {nickname})
       setProfile(toProfile(updated))
       setAuthError(null)
       return {error: null}
@@ -60,4 +62,8 @@ export function useAuth() {
   const context = useContext(AuthContext)
   if (!context) throw new Error('useAuth must be used within an AuthProvider')
   return context
+}
+
+export function useScoreboardAccount() {
+  return useSyncExternalStore(subscribeToSession, scoreboardAccountId)
 }
