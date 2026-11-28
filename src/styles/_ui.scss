@@ -244,7 +244,7 @@
   border-color: $pot-line;
   border-radius: $r-3xl;
   background: $bg-surface-2;
-  filter: $glow-pot;
+  box-shadow: $glow-pot;
 }
 
 // 茶饭基金卡（两处发光之二）
@@ -253,7 +253,7 @@
   border-color: $fund-line;
   border-radius: $r-2xl;
   background: $fund-bg;
-  filter: $glow-fund;
+  box-shadow: $glow-fund;
 }
 
 .card--flush {
@@ -569,7 +569,7 @@
   inset: 0;
   z-index: 40;
   background: rgba(7, 8, 11, 0.72);
-  animation: scrim-in $dur-scrim linear both;
+  animation: scrim-in $dur-scrim linear;
 }
 
 .sheet {
@@ -584,7 +584,7 @@
   padding: 0 20px 21px;
   border-radius: $r-sheet $r-sheet 0 0;
   background: $bg-surface;
-  animation: sheet-up $dur-sheet $ease-out both;
+  animation: sheet-up $dur-sheet $ease-out;
 }
 
 .sheet__grip {
@@ -744,7 +744,7 @@
 }
 
 .an-pop {
-  animation: pop-in $dur-pop $ease-out both;
+  animation: pop-in $dur-pop $ease-out;
 }
 
 @keyframes fade-in {
@@ -757,7 +757,7 @@
 }
 
 .an-fade {
-  animation: fade-in 150ms linear both;
+  animation: fade-in 150ms linear;
 }
 
 // 结算飘字：+N 上浮 24px 并淡出
@@ -789,7 +789,7 @@
 }
 
 .an-num {
-  animation: num-rise $dur-num $ease-out both;
+  animation: num-rise $dur-num $ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

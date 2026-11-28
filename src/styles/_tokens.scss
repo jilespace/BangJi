@@ -94,8 +94,11 @@ $tabbar-h: 62px;
 $avatar-r: 12px;
 
 // --- 效果（全局只有两处发光） --------------------------------------------
-$glow-pot: drop-shadow(0 10px 32px rgba(255, 185, 61, 0.1));
-$glow-fund: drop-shadow(0 8px 28px rgba(255, 185, 61, 0.08));
+// 用 box-shadow 而不是 filter: drop-shadow —— filter 会让元素成为 position:fixed
+// 后代的**包含块**（弹层会被它裁剪/错位），而 box-shadow 没有这个副作用。
+// 对实心圆角矩形来说两者观感一致。
+$glow-pot: 0 10px 32px rgba(255, 185, 61, 0.1);
+$glow-fund: 0 8px 28px rgba(255, 185, 61, 0.08);
 
 // --- 动效 -----------------------------------------------------------------
 $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
