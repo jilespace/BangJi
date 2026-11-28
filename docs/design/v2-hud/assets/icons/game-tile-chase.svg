@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="追分（敬请期待）">
+  <title>game tile · 追分（未开放）</title>
+  <rect width="36" height="36" rx="12" fill="#14181F"/>
+  <g transform="translate(6 6)">
+    <path d="M4.2 18.8 9.2 13.8 12.6 17.2 19.6 10.2" stroke="#4E5766" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14.4 10.2h5.2v5.2" stroke="#4E5766" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="中式八球">
+  <title>game tile · 中式八球</title>
+  <rect width="36" height="36" rx="12" fill="#1A1F27"/>
+  <g transform="translate(6 6)">
+    <circle cx="12" cy="12" r="9.1" fill="#B6C0CE"/>
+    <circle cx="12" cy="12" r="5.9" fill="none" stroke="#1A1F27" stroke-width="1.9"/>
+    <circle cx="12" cy="9.85" r="2.05" fill="#1A1F27"/>
+    <circle cx="12" cy="9.85" r="0.85" fill="#B6C0CE"/>
+    <circle cx="12" cy="13.75" r="2.35" fill="#1A1F27"/>
+    <circle cx="12" cy="13.75" r="1.05" fill="#B6C0CE"/>
+  </g>
+</svg>

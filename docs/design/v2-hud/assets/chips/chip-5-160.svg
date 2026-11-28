@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img" aria-label="面额 5 的筹码，160 像素">
+  <title>chip 5 · 160</title>
+  <circle cx="80" cy="80" r="76" fill="#E8763C" stroke="#A84E22" stroke-width="1.6"/>
+  <circle cx="80" cy="80" r="65.2" fill="none" stroke="#FFC49B" stroke-width="18.9" stroke-dasharray="30.7 20.5"/>
+  <circle cx="80" cy="80" r="46.4" fill="none" stroke="#FFC49B" stroke-width="4.9" stroke-dasharray="8.4 12.4"/>
+  <text x="80" y="99.24" text-anchor="middle" font-family="Inter Tight" font-weight="700" font-size="52" fill="#FFF6EE">5</text>
+</svg>

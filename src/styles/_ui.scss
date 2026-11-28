@@ -1,0 +1,807 @@
+// ===========================================================================
+// 帮记 v2「夜场 HUD」· UI 组件层
+// ---------------------------------------------------------------------------
+// 所有页面只允许用这里的类 + Tailwind 的布局工具类（flex / 定位 / 尺寸）。
+// 颜色、圆角、阴影、动效一律走 token，页面里不写裸值。
+// 结构与尺寸依据：docs/design/v2-hud/02-components.md
+// ===========================================================================
+
+@use './tokens' as *;
+
+/* =========================================================================
+ * 1. 按钮
+ * ====================================================================== */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: $btn-h;
+  padding: 0 24px;
+  border: 0;
+  border-radius: $r-xl;
+  font-family: $font-cn;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform $dur-press $ease-out, background-color $dur-press linear;
+}
+
+// 主按钮：每屏最多一个
+.btn--primary {
+  background: $brand;
+  color: $brand-ink;
+
+  &:active {
+    background: $brand-press;
+  }
+}
+
+// 次级：透明底 + 强描边
+.btn--secondary {
+  height: $btn-h-md;
+  border: 1px solid $border-strong;
+  border-radius: $r-lg;
+  background: transparent;
+  color: $text-1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+// 幽灵：最弱一档
+.btn--ghost {
+  height: $btn-h-md;
+  border: 1px solid $border;
+  border-radius: $r-lg;
+  background: transparent;
+  color: $text-2;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+// 危险：只描边不铺红（S19 解散房间）
+.btn--danger {
+  height: $btn-h-md;
+  border: 1px solid $win;
+  border-radius: $r-lg;
+  background: transparent;
+  color: $win;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+// 实心次档：近黑底上不加底几乎看不见（S9 扫码进入）
+.btn--solid {
+  height: $btn-h-md;
+  border: 1px solid $solid-line;
+  border-radius: $r-lg;
+  background: $solid-bg;
+  color: $text-1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.btn--sm {
+  height: $btn-h-sm;
+  border-radius: $r-lg;
+}
+
+.btn--loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.btn:disabled,
+.btn--off {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+// 图标按钮：视觉 32/40，可点区域靠外层 padding 撑到 44
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: $r-sm;
+  background: transparent;
+  color: $text-2;
+
+  &:active {
+    background: $bg-raised;
+  }
+}
+
+.icon-btn--raised {
+  background: $bg-raised;
+}
+
+.icon-btn--30 {
+  width: 30px;
+  height: 30px;
+  border-radius: $r-xs;
+}
+
+.icon-btn--36 {
+  width: 36px;
+  height: 36px;
+  border-radius: $r-sm;
+}
+
+.icon-btn--40 {
+  width: 40px;
+  height: 40px;
+  border-radius: $r-md;
+}
+
+/* =========================================================================
+ * 2. 胶囊 / 徽标 / 状态
+ * ====================================================================== */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: $r-full;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pill--on {
+  background: $brand;
+  color: $brand-ink;
+  font-weight: 700;
+}
+
+.pill--off {
+  border: 1px solid $border;
+  color: $text-2;
+}
+
+// 状态胶囊（S1 进行中 / S10 已归档）
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: $r-full;
+  background: $brand-soft;
+  color: $brand;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: $r-full;
+  background: currentColor;
+}
+
+.status--muted {
+  background: $bg-raised;
+  color: $text-3;
+}
+
+// 计数徽标（筹码已投枚数等）：由 chips 层提供 .chip__badge，这里给通用小徽标
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: $brand;
+  color: $brand-ink;
+  font-family: $font-num;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+// 微标签胶囊（S2 感谢金）
+.tag-gold {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid $gold-line;
+  border-radius: $r-full;
+  background: $gold-soft;
+  color: $gold;
+  font-size: 9px;
+  line-height: 1;
+}
+
+/* =========================================================================
+ * 3. 卡片（三种基型，层级只靠底色明度 + 1px 描边）
+ * ====================================================================== */
+.card {
+  padding: 18px;
+  border: 1px solid $border;
+  border-radius: $r-3xl;
+  background: $bg-surface;
+}
+
+// 次级卡：内嵌对账区、试算条、帮助卡
+.card--inset {
+  padding: 14px;
+  border-color: $border-weak;
+  border-radius: $r-lg;
+  background: $bg-surface-2;
+}
+
+// 注池卡（两处发光之一）
+.card--pot {
+  padding: 18px;
+  border-color: $pot-line;
+  border-radius: $r-3xl;
+  background: $bg-surface-2;
+  filter: $glow-pot;
+}
+
+// 茶饭基金卡（两处发光之二）
+.card--fund {
+  padding: 16px;
+  border-color: $fund-line;
+  border-radius: $r-2xl;
+  background: $fund-bg;
+  filter: $glow-fund;
+}
+
+.card--flush {
+  padding: 0;
+}
+
+.card--room {
+  padding: 22px 18px 18px;
+  border-radius: $r-3xl;
+}
+
+/* =========================================================================
+ * 4. 数据展示
+ * ====================================================================== */
+// 微标签 + 值：标签在上、值在下，间距 4（02-components §4.1）
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric__label {
+  color: $text-4;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.2px;
+}
+
+.metric__value {
+  font-family: $font-num;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -1.8px;
+}
+
+// 区块标题：`PLAYERS · 累计净额`（英文装饰 + 中文必读）
+.sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sec__label {
+  color: $text-4;
+  font-family: $font-num;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.sec__aside {
+  color: $text-4;
+  font-size: 9px;
+  line-height: 1;
+}
+
+// 空/零值的弱化色
+.t-zero {
+  color: $zero;
+}
+
+.t-pos {
+  color: $win;
+}
+
+.t-neg {
+  color: $loss;
+}
+
+.t-gold {
+  color: $gold;
+}
+
+/* =========================================================================
+ * 5. 列表行（成员行 / 流水行 / 菜单行）
+ * ====================================================================== */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 4px;
+  border-radius: $r-lg;
+}
+
+.row--self {
+  background: $self-bg;
+}
+
+// 自己那一行的青柠信号条
+.row__signal {
+  width: 3px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: $brand;
+}
+
+// 流水行：无分隔线，靠行高形成节奏
+.flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 36px;
+}
+
+.flow-row__label {
+  color: $text-2;
+  font-size: 12px;
+}
+
+.flow-row__value {
+  font-family: $font-num;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+/* =========================================================================
+ * 6. 输入
+ * ====================================================================== */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: $input-h;
+  padding: 0 14px;
+  border: 1px solid $border;
+  border-radius: $r-md;
+  background: $bg-canvas;
+}
+
+.field--focus {
+  border-color: $brand;
+}
+
+.field__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $text-1;
+  font-family: $font-cn;
+  font-size: 14px;
+  outline: none;
+}
+
+.field__input::placeholder {
+  color: $text-5;
+}
+
+// 房间码：等宽 + 字距，避免念错
+.field--code .field__input {
+  font-family: $font-num;
+  font-size: 17px;
+  letter-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+// 六格码框（S9）
+.code-box {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 60px;
+  border: 1px solid $border-weak;
+  border-radius: $r-lg;
+  background: $code-bg;
+  color: $text-1;
+  font-family: $font-num;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-box--filled {
+  border-color: $border;
+  background: $bg-surface;
+}
+
+.code-box--active {
+  border-color: $brand;
+  border-width: 1.5px;
+  background: $brand-softer;
+}
+
+// 光标
+.caret {
+  width: 2px;
+  height: 26px;
+  background: $brand;
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* =========================================================================
+ * 7. 开关 / 分段 / 步进器
+ * ====================================================================== */
+.toggle {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: $r-full;
+  background: $bg-raised-2;
+  transition: background-color $dur-press linear;
+}
+
+.toggle--on {
+  background: $brand;
+}
+
+.toggle__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: $r-full;
+  background: $text-2;
+  transition: transform $dur-press $ease-out, background-color $dur-press linear;
+}
+
+.toggle--on .toggle__knob {
+  transform: translateX(20px);
+  background: $brand-ink;
+}
+
+// 分段控制（S20 按比例 / 固定额）
+.seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid $border-weak;
+  border-radius: 13px;
+  background: $bg-surface-2;
+}
+
+.seg__item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  border-radius: $r-sm;
+  color: $text-2;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.seg__item--on {
+  background: $brand-soft;
+  color: $brand;
+  font-weight: 700;
+}
+
+// 步进器（S20 抽取比例）
+.stepper {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border: 1px solid $border-weak;
+  border-radius: $r-md;
+  background: $bg-surface-2;
+}
+
+.stepper__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 100%;
+  color: $text-2;
+}
+
+.stepper__btn--off {
+  opacity: 0.3;
+}
+
+.stepper__value {
+  min-width: 52px;
+  color: $brand;
+  font-family: $font-num;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* =========================================================================
+ * 8. Sheet（所有弹层统一骨架）
+ * ====================================================================== */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(7, 8, 11, 0.72);
+  animation: scrim-in $dur-scrim linear both;
+}
+
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  padding: 0 20px 21px;
+  border-radius: $r-sheet $r-sheet 0 0;
+  background: $bg-surface;
+  animation: sheet-up $dur-sheet $ease-out both;
+}
+
+.sheet__grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.sheet__grip::after {
+  content: '';
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: $border-strong;
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0 14px;
+}
+
+.sheet__title {
+  color: $text-1;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.sheet__sub {
+  margin-top: 6px;
+  color: $text-2;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.sheet__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.sheet__foot-note {
+  color: $text-5;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* =========================================================================
+ * 9. 空态
+ * ====================================================================== */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid $border;
+  border-radius: $r-3xl;
+  background: $bg-surface;
+}
+
+// 虚线方框图标（内层叠青柠加号）
+.empty__icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: 1.5px dashed $dashed;
+  border-radius: $r-2xl;
+}
+
+.empty__title {
+  color: $text-1;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.empty__desc {
+  color: $text-3;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* =========================================================================
+ * 10. 加载
+ * ====================================================================== */
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(200, 247, 81, 0.18);
+  border-top-color: $brand;
+  border-radius: $r-full;
+  animation: spin 0.8s linear infinite;
+}
+
+.spinner--sm {
+  width: 16px;
+  height: 16px;
+  border-width: 1.5px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================================
+ * 11. 动效（只允许 transform / opacity）
+ * ====================================================================== */
+@keyframes pop-in {
+  0% {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.an-pop {
+  animation: pop-in $dur-pop $ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.an-fade {
+  animation: fade-in 150ms linear both;
+}
+
+// 结算飘字：+N 上浮 24px 并淡出
+@keyframes float-up {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+.an-float {
+  animation: float-up 1.2s $ease-out both;
+}
+
+// 数字滚动：仅在值变化时挂载，避免轮询每 2.5s 都跳
+@keyframes num-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.an-num {
+  animation: num-rise $dur-num $ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .scrim,
+  .an-pop,
+  .an-fade,
+  .an-float,
+  .an-num,
+  .is-press,
+  .is-press-strong {
+    animation: none;
+    transition: none;
+  }
+}

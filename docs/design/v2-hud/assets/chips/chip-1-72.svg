@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" fill="none" role="img" aria-label="面额 1 的筹码，72 像素">
+  <title>chip 1 · 72</title>
+  <circle cx="36" cy="36" r="34" fill="#E8E0D0" stroke="#B5AC99" stroke-width="1"/>
+  <circle cx="36" cy="36" r="29.3" fill="none" stroke="#B9AC8E" stroke-width="8.5" stroke-dasharray="13.8 9.2"/>
+  <circle cx="36" cy="36" r="20.8" fill="none" stroke="#B9AC8E" stroke-width="2.2" stroke-dasharray="3.8 5.6"/>
+  <text x="36" y="44.88" text-anchor="middle" font-family="Inter Tight" font-weight="700" font-size="24" fill="#1A1610">1</text>
+</svg>

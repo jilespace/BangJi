@@ -1,0 +1,184 @@
+// ===========================================================================
+// 帮记 v2「夜场 HUD」· 布局层
+// 屏幕骨架 / 沉浸式页头 / 底部操作区 / 胶囊导航
+// ---------------------------------------------------------------------------
+// 沉浸式：app.config.ts 已设置 navigationStyle: 'custom'，因此每个页面自己画页头，
+// 顶部安全区由 <Screen> 用真实 statusBarHeight 撑开（设计稿的 62 是该值的占位）。
+// ===========================================================================
+
+@use './tokens' as *;
+
+// --- 屏幕 -----------------------------------------------------------------
+// 定高 + 内部滚动：底部的操作条 / 胶囊导航永远贴底可见，内容再长也不会把按钮顶出屏幕
+// （小程序里比"整页滚动 + 底部按钮跟着滚走"更稳，也是设计稿的意图）。
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: $bg-canvas;
+}
+
+.screen__safe {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+// 内容区：统一左右 20 边距，自身滚动
+.screen__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 $sp-9;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+// 无 tab 页的底部安全区
+.screen__foot {
+  padding-bottom: 21px;
+}
+
+// --- 页头 -----------------------------------------------------------------
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0 14px;
+}
+
+.head--tight {
+  padding-bottom: 10px;
+}
+
+.head__left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.head__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.head__title {
+  color: $text-1;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+}
+
+// 房间页的小标题（房名 15 + 元信息 10）
+.head__title--sm {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.head__meta {
+  color: $text-4;
+  font-family: $font-num;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.6px;
+}
+
+.head__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+// --- 底部操作区 -----------------------------------------------------------
+.footbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px $sp-9 21px;
+  background: $bg-canvas;
+}
+
+.footbar--plain {
+  padding-top: 0;
+}
+
+.footbar__row {
+  display: flex;
+  gap: 10px;
+}
+
+// --- 胶囊导航（tab） ------------------------------------------------------
+.tabbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 21px 21px;
+  background: $bg-canvas;
+}
+
+.tabbar__inner {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  height: $tabbar-h;
+  padding: 4px;
+  border: 1px solid $border;
+  border-radius: 36px;
+  background: $bg-surface;
+}
+
+.tabbar__item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 26px;
+  color: $text-3;
+  transition: background-color $dur-press linear;
+}
+
+.tabbar__item--on {
+  background: $brand;
+  color: $brand-ink;
+}
+
+.tabbar__label {
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.tabbar__item--on .tabbar__label {
+  font-weight: 700;
+}
+
+// --- 分组间距 -------------------------------------------------------------
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stack--tight {
+  gap: 10px;
+}
+
+.stack--loose {
+  gap: 18px;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 0;
+}

@@ -1,0 +1,108 @@
+// 筹码 · 盘面图形（v2 夜场 HUD · S5 筹码系统）
+// ---------------------------------------------------------------------------
+// 用法：<view class="chip chip--v20" style="width:44px;height:44px" />
+// 数字由 <Chip> 组件以文本层叠加，盘面 SVG 内不含 <text>。
+// 迷你档（16px）用于注池堆叠，无数字、中心为实心点。
+//
+// ⚠️ 自动生成，请勿手改。
+// 重新生成：node scripts/build-design-assets.mjs
+// 设计源：docs/design/v2-hud/assets/
+
+.chip {
+  position: relative;
+  display: block;
+  border-radius: 999px;
+  background-image: var(--chip);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+/* 反例兜底：万一渲染层不支持 SVG data URI，至少保留盘面色。 */
+.chip--v1 { background-color: #E8E0D0; }
+.chip--v5 { background-color: #E8763C; }
+.chip--v10 { background-color: #3D93CF; }
+.chip--v20 { background-color: #D9639A; }
+.chip--v50 { background-color: #8A6FD4; }
+.chip--v100 { background-color: #D8A94B; }
+.chip--custom { background-color: #262B34; }
+
+/* 常规盘面（44 档为基准，40 档按 0.905 等比缩放复用同一份盘面） */
+.chip--v1 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%23E8E0D0%22%20stroke%3D%22%23B5AC99%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%23B9AC8E%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23B9AC8E%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222.3%203.4%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--v5 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%23E8763C%22%20stroke%3D%22%23A84E22%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%23FFC49B%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23FFC49B%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222.3%203.4%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--v10 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%233D93CF%22%20stroke%3D%22%23256A9B%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%23A9DAF7%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23A9DAF7%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222.3%203.4%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--v20 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%23D9639A%22%20stroke%3D%22%23A33B6E%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%23F7BCD5%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23F7BCD5%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222.3%203.4%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--v50 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%238A6FD4%22%20stroke%3D%22%236249A3%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%23CDBEF9%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23CDBEF9%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222.3%203.4%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--v100 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%23D8A94B%22%20stroke%3D%22%239C7723%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%23FFE1A6%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23FFE1A6%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222.3%203.4%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* 迷你盘面（16 档：无内圈虚线环、无数字，中心实心点） */
+.chip--mini.chip--v1 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.5%22%20fill%3D%22%23E8E0D0%22%20stroke%3D%22%23B5AC99%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.9%22%20fill%3D%22none%22%20stroke%3D%22%23B9AC8E%22%20stroke-width%3D%222.8%22%20stroke-dasharray%3D%225.4%203.87%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.3%22%20fill%3D%22%23B9AC8E%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--mini.chip--v5 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.5%22%20fill%3D%22%23E8763C%22%20stroke%3D%22%23A84E22%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.9%22%20fill%3D%22none%22%20stroke%3D%22%23FFC49B%22%20stroke-width%3D%222.8%22%20stroke-dasharray%3D%225.4%203.87%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.3%22%20fill%3D%22%23FFC49B%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--mini.chip--v10 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.5%22%20fill%3D%22%233D93CF%22%20stroke%3D%22%23256A9B%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.9%22%20fill%3D%22none%22%20stroke%3D%22%23A9DAF7%22%20stroke-width%3D%222.8%22%20stroke-dasharray%3D%225.4%203.87%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.3%22%20fill%3D%22%23A9DAF7%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--mini.chip--v20 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.5%22%20fill%3D%22%23D9639A%22%20stroke%3D%22%23A33B6E%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.9%22%20fill%3D%22none%22%20stroke%3D%22%23F7BCD5%22%20stroke-width%3D%222.8%22%20stroke-dasharray%3D%225.4%203.87%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.3%22%20fill%3D%22%23F7BCD5%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--mini.chip--v50 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.5%22%20fill%3D%22%238A6FD4%22%20stroke%3D%22%236249A3%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.9%22%20fill%3D%22none%22%20stroke%3D%22%23CDBEF9%22%20stroke-width%3D%222.8%22%20stroke-dasharray%3D%225.4%203.87%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.3%22%20fill%3D%22%23CDBEF9%22%2F%3E%3C%2Fsvg%3E"); }
+.chip--mini.chip--v100 { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.5%22%20fill%3D%22%23D8A94B%22%20stroke%3D%22%239C7723%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.9%22%20fill%3D%22none%22%20stroke%3D%22%23FFE1A6%22%20stroke-width%3D%222.8%22%20stroke-dasharray%3D%225.4%203.87%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.3%22%20fill%3D%22%23FFE1A6%22%2F%3E%3C%2Fsvg%3E"); }
+
+.chip--custom { --chip: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2221%22%20fill%3D%22%23262B34%22%20stroke%3D%22%234A5261%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%225%204%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2217.9%22%20fill%3D%22none%22%20stroke%3D%22%235C6675%22%20stroke-width%3D%225.2%22%20stroke-dasharray%3D%228.4%205.66%22%2F%3E%3Cpath%20d%3D%22M22%2015.5v13M15.5%2022h13%22%20stroke%3D%22%23AAB4C2%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* 选中态：青柠外环。环半径 = 盘体半径 − 0.3（设计稿 02-components §5），
+   用组件层叠加而不是烘进 SVG —— 选中可以发生在任一档面额上。 */
+.chip__ring {
+  position: absolute;
+  border-radius: 999px;
+  border: 1.6px solid #C8F751;
+  inset: 1.3px;
+  pointer-events: none;
+}
+
+.chip--40 .chip__ring {
+  inset: 1.2px;
+  border-width: 1.5px;
+}
+
+/* 计数徽标（已投枚数）：17×15 r8，右下 (25,27)，2px 盘色描边做分隔 */
+.chip__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  min-width: 17px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #C8F751;
+  color: #0A0F04;
+  font-size: 9px;
+  line-height: 15px;
+  font-weight: 700;
+  text-align: center;
+  border: 2px solid #07080B;
+}
+
+/* 数字层：flex 居中 + 行高 = 盘面直径，数字墨迹中心与圆心偏差 < 0.2px
+   （推导见 docs/design/v2-hud/assets/README.md §2.4；禁止 dominant-baseline） */
+.chip__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Inter Tight", "DIN Alternate", -apple-system, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 面额数字色（设计稿 01-tokens §1.4：象牙/玄金是浅盘 → 用深字） */
+.chip--v1 .chip__label { color: #1A1610; }
+.chip--v5 .chip__label { color: #FFF6EE; }
+.chip--v10 .chip__label { color: #FFFFFF; }
+.chip--v20 .chip__label { color: #FFFFFF; }
+.chip--v50 .chip__label { color: #FFFFFF; }
+.chip--v100 .chip__label { color: #2A1D02; }
+
+/* 数字字号（设计稿 assets/README §2.4：两位于三位各一档，100 用更小一号避免贴边） */
+.chip--44 .chip__label { font-size: 15px; }
+.chip--44.chip--three .chip__label { font-size: 12px; }
+.chip--40 .chip__label { font-size: 15px; }
+.chip--40.chip--three .chip__label { font-size: 11px; }

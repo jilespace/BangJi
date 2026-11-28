@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56" fill="none" role="img" aria-label="面额 20 的筹码，56 像素">
+  <title>chip 20 · 56</title>
+  <circle cx="28" cy="28" r="27" fill="#D9639A" stroke="#A33B6E" stroke-width="1"/>
+  <circle cx="28" cy="28" r="22.8" fill="none" stroke="#F7BCD5" stroke-width="6.6" stroke-dasharray="10.7 7.2"/>
+  <circle cx="28" cy="28" r="16.2" fill="none" stroke="#F7BCD5" stroke-width="1.7" stroke-dasharray="3 4.4"/>
+  <text x="28" y="35.03" text-anchor="middle" font-family="Inter Tight" font-weight="700" font-size="19" fill="#FFFFFF">20</text>
+</svg>

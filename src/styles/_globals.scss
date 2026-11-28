@@ -1,0 +1,86 @@
+// ===========================================================================
+// 帮记 v2「夜场 HUD」· 基础层
+// 页面底色、字体栈、数字排版、文本截断、按下反馈等全局约定。
+// ===========================================================================
+
+@use './tokens' as *;
+
+page,
+:root {
+  background: $bg-canvas;
+  color: $text-1;
+  font-family: $font-cn;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+view,
+text,
+div,
+p,
+span,
+input,
+textarea {
+  box-sizing: border-box;
+}
+
+// --- 数字 -----------------------------------------------------------------
+// 数字是主角：统一 Inter Tight + 等宽数字，避免千分位跳变时整行抖动
+.num {
+  font-family: $font-num;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.4px;
+}
+
+// 金额/比分用的紧字距（设计稿 01-tokens §2.2）
+.num-tight {
+  font-family: $font-num;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1.8px;
+}
+
+// --- 文本 -----------------------------------------------------------------
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ellipsis-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+// --- 交互反馈 -------------------------------------------------------------
+// 设计稿只允许 transform / opacity 动，且不改变可用性
+.is-press {
+  transform: scale(0.97);
+  transition: transform $dur-press $ease-out;
+}
+
+.is-press-strong {
+  transform: scale(0.94);
+  transition: transform $dur-press $ease-out;
+}
+
+.is-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+// --- 安全性 ---------------------------------------------------------------
+.tappable {
+  cursor: pointer;
+}
+
+// 隐藏 scroll-view 的滚动条（比分/流水长列表）
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}

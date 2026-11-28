@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+  <meta content="width=device-width,initial-scale=1,user-scalable=no" name="viewport">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-touch-fullscreen" content="yes">
+  <meta name="format-detection" content="telephone=no,address=no">
+  <meta name="apple-mobile-web-app-status-bar-style" content="white">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" >
+  <title>秒哒微信小程序</title>
+  <script>
+    // 自动捕获 Vite 动态导入失败或模块重载网络抖动，防崩溃白屏
+    window.addEventListener('vite:preloadError', function () {
+      window.location.reload();
+    });
+    window.addEventListener('error', function (e) {
+      if (e && e.message && e.message.indexOf('Failed to fetch dynamically imported module') !== -1) {
+        var key = 'vite_dynamic_import_reload';
+        var now = Date.now();
+        var last = Number(sessionStorage.getItem(key) || 0);
+        if (now - last > 5000) {
+          sessionStorage.setItem(key, String(now));
+          window.location.reload();
+        }
+      }
+    });
+  </script>
+  <script><%= htmlWebpackPlugin.options.script %></script>
+</head>
+<body>
+  <div id="app"></div>
+</body>
+</html>

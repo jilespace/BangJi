@@ -1,0 +1,20 @@
+/**
+ * 帮记 v2「夜场 HUD」全局样式入口
+ * ---------------------------------------------------------------------------
+ * 加载顺序：Tailwind base → token/基础层 → 组件层 → 布局层 → 生成的设计资产 → Tailwind utilities
+ *
+ * 为什么 utilities 放最后：组件类（.card / .btn / .chip…）给出设计稿的默认值，
+ * 页面需要局部微调时用工具类覆盖（`class="card p-[16px]"`）——
+ * 工具类的权重必须高于组件类，否则覆盖不生效。
+ */
+
+@use 'tailwindcss/base';
+@use 'tailwindcss/components';
+
+@use './styles/globals';
+@use './styles/ui';
+@use './styles/layout';
+@use './styles/generated/chips';
+@use './styles/generated/icons';
+
+@use 'tailwindcss/utilities';

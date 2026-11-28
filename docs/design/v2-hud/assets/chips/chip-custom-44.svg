@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44" fill="none" role="img" aria-label="自定义面额筹码，44 像素">
+  <title>chip custom · 44</title>
+  <circle cx="22" cy="22" r="21" fill="#262B34" stroke="#4A5261" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <circle cx="22" cy="22" r="17.9" fill="none" stroke="#5C6675" stroke-width="5.2" stroke-dasharray="8.4 5.66"/>
+  <path d="M22 15.5v13M15.5 22h13" stroke="#AAB4C2" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+</svg>

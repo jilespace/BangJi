@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="打牌记账">
+  <title>game tile · 打牌记账</title>
+  <rect width="36" height="36" rx="12" fill="#1A1F27"/>
+  <g transform="translate(6 6)">
+    <path d="M6.4 3.2h11.2v17.6l-2.8-1.7-2.8 1.7-2.8-1.7-2.8 1.7z" fill="#B6C0CE"/>
+    <path d="M9.3 8.2h5.4M9.3 11.6h3.6" stroke="#1A1F27" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+</svg>
