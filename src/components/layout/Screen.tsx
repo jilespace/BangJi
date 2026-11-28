@@ -10,23 +10,23 @@ export interface ScreenProps {
   /** 覆盖内容区样式（例如弹层类页面用 `px-0`） */
   bodyClassName?: string
   className?: string
-  /** 顶部是否留系统状态栏高度；默认留 */
-  safeTop?: boolean
+  /** 默认避开微信胶囊，旋转布局可只保留状态栏高度 */
+  safeTop?: boolean | 'status-bar'
 }
 
 /**
  * 屏幕骨架（沉浸式）
  * ---------------------------------------------------------------------------
- * app.config.ts 已把 window.navigationStyle 设为 custom，系统不画导航栏，
- * 因此这里用真实 statusBarHeight 撑开顶部安全区 —— 内联 px 不走 rpx 换算，
- * 在任何机型上都等于系统状态栏高度（设计稿里的 62 是它的占位值）。
+ * 自定义导航栏保留微信原生胶囊。顶部安全区用实际 px 撑开，
+ * 内联样式的高度不受设计稿 rpx 换算影响。
  */
 export function Screen({children, footer, bodyClassName, className, safeTop = true}: ScreenProps) {
-  const {statusBarHeight} = useSafeArea()
+  const {statusBarHeight, topInset} = useSafeArea()
+  const spacerHeight = safeTop === 'status-bar' ? statusBarHeight : topInset
 
   return (
     <div className={cx('screen', className)}>
-      {safeTop ? <div className="screen__safe" style={{height: px(statusBarHeight)}} /> : null}
+      {safeTop ? <div className="screen__safe" style={{height: px(spacerHeight)}} /> : null}
       <div className={cx('screen__body', bodyClassName)}>{children}</div>
       {footer}
     </div>

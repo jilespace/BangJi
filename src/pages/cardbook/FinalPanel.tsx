@@ -31,7 +31,7 @@ export interface FinalPanelProps {
 
 /** 最终战绩：段位只保留「谁赢 / 谁输 / 总流水」三个结论，细节留给历史回放 */
 export function FinalPanel({visible, room, members, transfers, teaLogs, onClose, onHome}: FinalPanelProps) {
-  const {statusBarHeight} = useSafeArea()
+  const {topInset} = useSafeArea()
 
   const ranked = useMemo(() => [...members].sort((a, b) => b.total_score - a.total_score), [members])
   const activeTransfers = useMemo(() => transfers.filter((t) => t.status === 'active'), [transfers])
@@ -46,7 +46,7 @@ export function FinalPanel({visible, room, members, transfers, teaLogs, onClose,
 
   return (
     <FullPanel visible={visible}>
-      <div className="flex flex-col h-full" style={{paddingTop: px(statusBarHeight)}}>
+      <div className="flex flex-col h-full" style={{paddingTop: px(topInset)}}>
         <div className="flex items-start justify-between gap-[10px] px-[20px] pt-[8px] pb-[14px]">
           <div className="min-w-0">
             <p className="sec__label">FINAL · 最终战绩</p>

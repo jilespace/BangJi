@@ -598,6 +598,7 @@ export default function ScoreboardBoard() {
     <div className={landscape ? 'fixed inset-0 z-50' : 'contents'} style={landscapeStyle}>
       <Screen
         className={landscape ? 'h-full min-h-0' : undefined}
+        safeTop={landscape ? 'status-bar' : true}
         footer={
           <div className="footbar">
             <div className="footbar__row">

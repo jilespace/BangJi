@@ -2,8 +2,10 @@ import {useMemo} from 'react'
 import Taro from '@tarojs/taro'
 
 export interface SafeAreaMetrics {
-  /** 系统状态栏高度（真实 px），沉浸式页面用它撑开顶部安全区 */
+  /** 系统状态栏高度（真实 px） */
   statusBarHeight: number
+  /** 页面内容起点（真实 px），微信端避开右上角胶囊 */
+  topInset: number
   /** 底部安全区（真实 px），有 Home Indicator 的机型约 34 */
   safeBottom: number
 }
@@ -15,11 +17,13 @@ interface WindowMetrics {
   safeArea?: {bottom?: number}
 }
 
-const FALLBACK: SafeAreaMetrics = {statusBarHeight: 20, safeBottom: 0}
+type SystemSafeArea = Pick<SafeAreaMetrics, 'statusBarHeight' | 'safeBottom'>
 
-let cached: SafeAreaMetrics | null = null
+const FALLBACK: SystemSafeArea = {statusBarHeight: 20, safeBottom: 0}
+const CAPSULE_SPACING = 4
+const CAPSULE_ROW_FALLBACK = 44
 
-function readSystemInfo(): SafeAreaMetrics {
+function readSystemInfo(): SystemSafeArea {
   try {
     const info =
       typeof Taro.getWindowInfo === 'function'
@@ -33,7 +37,9 @@ function readSystemInfo(): SafeAreaMetrics {
       : 0
 
     return {
-      statusBarHeight: statusBarHeight > 0 ? statusBarHeight : FALLBACK.statusBarHeight,
+      statusBarHeight: Number.isFinite(statusBarHeight) && statusBarHeight > 0
+        ? statusBarHeight
+        : FALLBACK.statusBarHeight,
       safeBottom
     }
   } catch {
@@ -41,13 +47,25 @@ function readSystemInfo(): SafeAreaMetrics {
   }
 }
 
-/**
- * 顶层无导航栏的沉浸式布局需要自己处理安全区。
- * 结果做一次模块级缓存：系统信息在同一生命周期内不会变化，避免每帧查询。
- */
+function readTopInset(statusBarHeight: number): number {
+  if (Taro.getEnv() !== Taro.ENV_TYPE.WEAPP) return statusBarHeight
+
+  try {
+    const capsule = Taro.getMenuButtonBoundingClientRect?.()
+    if (capsule && capsule.width > 0 && capsule.height > 0 && Number.isFinite(capsule.bottom)
+      && capsule.bottom > statusBarHeight) {
+      return Math.ceil(capsule.bottom + CAPSULE_SPACING)
+    }
+  } catch {
+    // 胶囊坐标暂时不可用时，按常规导航栏高度留白。
+  }
+
+  return statusBarHeight + CAPSULE_ROW_FALLBACK + CAPSULE_SPACING
+}
+
 export function getSafeArea(): SafeAreaMetrics {
-  if (!cached) cached = readSystemInfo()
-  return cached
+  const metrics = readSystemInfo()
+  return {...metrics, topInset: readTopInset(metrics.statusBarHeight)}
 }
 
 export function useSafeArea(): SafeAreaMetrics {
