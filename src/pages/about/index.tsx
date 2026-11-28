@@ -1,10 +1,12 @@
 // @title 关于与免责声明
+import {Image} from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
 import {cx} from '@/utils/cx'
 
 import {Screen} from '@/components/layout/Screen'
 import {PageHeader} from '@/components/ui/PageHeader'
+import bangjiIcon from './bangji-icon.png'
 
 /** 展示版本号（与设计稿 V1.2 一致）；「STAGE 2」这类内部阶段标记不进 UI 文案 */
 const APP_VERSION = 'V1.2'
@@ -52,7 +54,7 @@ const TERMS: Term[] = [
 /**
  * 关于与免责（S13）
  * ---------------------------------------------------------------------------
- * 结构依据设计稿 node 2:897：页头（返回 + 18 Black 标题）→ 品牌区（56 r18 青柠标记 +
+ * 结构依据设计稿 node 2:897：页头（返回 + 18 Black 标题）→ 品牌区（56 r18 小程序头像 +
  * 「帮记 · 聚会记分」17 Black + 版本 10）→ 3 段条款（13 Bold 小标题 + 11 正文）→ 弹性留白 → 页脚 10。
  * 静态页，没有任何业务交互，只保留返回。
  */
@@ -65,11 +67,8 @@ export default function About() {
         onBack={() => Taro.navigateBack()}
       />
 
-      {/* 品牌区：青柠方块里的「帮」是 logo 字，不是图标，故用文案层承载 */}
       <div className="flex flex-col items-start gap-[10px] pt-[24px]">
-        <div className="flex items-center justify-center w-[56px] h-[56px] rounded-[18px] bg-brand">
-          <p className="text-[26px] font-black text-brand-ink leading-none">帮</p>
-        </div>
+        <Image src={bangjiIcon} mode="aspectFit" className="block w-[56px] h-[56px] rounded-[18px]" />
         <p className="text-[17px] font-black text-t1 leading-[1.2]">帮记 · 聚会记分</p>
         <p className="num text-[10px] text-t4 leading-none tracking-[1px]">{VERSION_LINE}</p>
       </div>

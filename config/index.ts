@@ -106,7 +106,9 @@ export default defineConfig<'vite'>(async (merge) => {
     mini: {
       // 禁止将图片转换为 base64，确保图片作为独立文件输出
       imageUrlLoaderOption: {
-        limit: 0
+        limit: 0,
+        // Windows 下 Vite 的模块 ID 使用正斜杠，按 src 的相对路径生成文件名。
+        name: (id: string) => path.relative(path.resolve(__dirname, '../src'), id).split(path.sep).join('/')
       },
       fontUrlLoaderOption: {
         limit: 0
